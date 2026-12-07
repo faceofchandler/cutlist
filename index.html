@@ -833,7 +833,7 @@ function blocksHTML(groups,rr){
     var c=g.tubes.length,title=g.title;
     return '<div class="tb"><div class="tt">'+title+'</div>'+diagHTML(g,rr.md)+mergeLines(g).map(function(L){
      var nt=qtyNote(L,c);
-     return '<div class="ck">'+(hz?'<span class="lc"><span class="lt"><b>'+(L.lab||fmt(L.len))+'</b><span class="wi"></span></span></span>':'<b>'+(L.lab||fmt(L.len))+'</b>')+'<span class="qt">'+L.total+(L.total===1?' pc':' pcs')+(nt?'<small>'+nt+'</small>':'')+'</span><span class="bxs'+(L.frames.length===1&&!L.frames[0].frame?' nl':'')+'">'+L.frames.map(function(x){var nl=L.frames.length===1&&!x.frame;return '<span class="fg">'+(nl?'':'<em>'+esc(x.frame)+'</em>')+'<span class="bx">'+boxes(x.count)+'</span></span>';}).join('')+'</span></div>'+exHTML(L);}).join('')+'</div>';}).join('');
+     return '<div class="ck">'+(hz?'<span class="lc"><span class="lt"><b>'+(L.lab||fmt(L.len))+'</b><span class="wi"></span></span></span>':'<b>'+(L.lab||fmt(L.len))+'</b>')+'<span class="qt">'+L.total+(L.total===1?' pc':' pcs')+(nt?'<small>'+nt+'</small>':'')+'</span><span class="bxs'+(L.frames.length===1&&!L.frames[0].frame?' nl':'')+'">'+L.frames.map(function(x){var nl=L.frames.length===1&&!x.frame;return '<span class="fg">'+(nl?'':'<em>'+esc(x.frame)+' x'+x.count+'</em>')+'<span class="bx">'+boxes(x.count)+'</span></span>';}).join('')+'</span></div>'+exHTML(L);}).join('')+'</div>';}).join('');
 }
 function relSig(plans,r){
  return plans.map(function(pl){var rr=pl.rels.filter(function(x){return x.rel===r;})[0];return rr?rr.bins.map(function(b){return(b.drop?'d':'n')+b.cuts.map(function(c){return c.k;}).join(',');}).join(';'):'';}).join('#');
@@ -1047,7 +1047,7 @@ function makePDF(J){
  function layoutCut(g,L){
   var fc=L.frames,lw=0;
   doc.setFont('helvetica','bold');doc.setFontSize(9);
-  var labs=fc.map(function(x){var t=x.frame?doc.splitTextToSize(A(x.frame),64)[0]:'';if(t)lw=Math.max(lw,doc.getTextWidth(t)+6);return t;});
+  var labs=fc.map(function(x){var t=x.frame?doc.splitTextToSize(A(x.frame),64)[0]+' x'+x.count:'';if(t)lw=Math.max(lw,doc.getTextWidth(t)+6);return t;});
   var AW=CW-8-LW-QW-8-lw,per=Math.max(1,Math.floor((AW-BS)/ST)+1),items=[],ri=0;
   fc.forEach(function(x,fi){
    var k,lines=Math.max(1,Math.ceil(x.count/per));
