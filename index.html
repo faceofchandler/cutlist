@@ -337,6 +337,11 @@ function vertsOf(J){return J&&(J.dir==='h'||J.dir==='pp')&&J.sec!=='door'&&J.pj?
 function clrv(J,key){var p=J.pj&&proj(J.pj);return p&&p.colors&&p.colors[key]?p.colors[key]:'';}
 function ftv(J,key){if(J.ft&&J.ft[key]!==undefined)return J.ft[key];var V=vertsOf(J);return V?ftv(V,key):'1';}
 function fqv(J,key,k){var o=J.fq&&J.fq[key];if(o&&o[k]!==undefined)return o[k];return k===1?ftv(J,key):'';}
+function pqv(J,key){return J.pq&&J.pq[key]!==undefined?J.pq[key]:'0';}
+function leftN(J,key){return Math.max(0,(parseInt(ftv(J,key))||0)-(parseInt(pqv(J,key))||0));}
+function listFrameTotal(J){return frameGroups(J).reduce(function(a,g){return a+(parseInt(ftv(J,g.key))||0);},0);}
+function projFrameTotal(pj){var ls=plist(pj),main=ls.filter(function(j){return j.dir==='v'||j.sec==='door';});return(main.length?main:ls).reduce(function(a,j){return a+listFrameTotal(j);},0);}
+function updLeft(J,key){[].forEach.call(document.querySelectorAll('[data-left]'),function(e){if(e.dataset.left===key)e.textContent=leftN(J,key)+' left to print';});}
 var MK=false;
 function frameGroups(J){var m={},out=[];J.rows.forEach(function(r){var nm=String(r.frame||'').trim();if(!(parse(r.len)>0||nm))return;var key=fkey(r);
  if(!m[key]){m[key]={key:key,name:nm,unnamed:!nm,len:r.len,rows:[]};out.push(m[key]);}m[key].rows.push(r);});return out;}
@@ -546,17 +551,25 @@ function printedHTML(){
  if(!all.length)return hd+'<div class="empty">Lists you print or save as a PDF show up here.</div>';
  return hd+'<input data-hf="1" placeholder="Search printed lists (job, list, frame)" aria-label="Search printed lists" style="margin-bottom:8px"><div class="jobs" id="hlist">'+all.slice(0,100).map(function(x){
   var ex=D.jobs.some(function(j){return j.id===x.h.lid;}),txt=((x.p.name||'')+' '+x.h.lab+' '+x.h.fr).toLowerCase();
-  return '<div class="card hrow" data-txt="'+esc(txt)+'"><div><div class="nm">'+esc(x.p.name||'Untitled job')+' \u2013 '+esc(x.h.lab)+'</div><div class="note" style="margin:0">'+esc(new Date(x.h.t).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}))+'</div><div class="note" style="margin:2px 0 0">'+esc(x.h.fr)+'</div></div>'+(ex?'<button class="btn" data-act="openHist" data-lid="'+x.h.lid+'">Open</button>':'')+'</div>';}).join('')+'</div>';
+  return '<div class="card hrow" data-txt="'+esc(txt)+'"><div><div class="nm">'+esc(x.p.name||'Untitled job')+' \u2013 '+esc(x.h.lab)+'</div><div class="note" style="margin:0">'+esc(new Date(x.h.t).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}))+'</div><div class="note" style="margin:2px 0 0">'+esc(x.h.fr)+'</div></div>'+'<div style="display:flex;flex-direction:column;gap:6px">'+(ex?'<button class="btn" data-act="openHist" data-lid="'+x.h.lid+'">Open</button>':'')+'<button class="btn danger" data-act="delHist" data-pid="'+x.p.id+'" data-hid="'+x.h.id+'">Delete</button></div></div>';}).join('')+'</div>';
 }
 function homeHTML(){
  var ps=D.jobs.filter(function(j){return j.kind==='proj';});
  return '<h1>Tube cut optimizer</h1><p class="sub">One job per project. Inside a job: Curtain wall or Storefront, then Exterior, Interior or Door parts, then Verticals or Horizontals.</p>'+
  '<div class="jobs">'+(ps.map(function(j){
-  return '<div class="card"><div><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+pcount(j.id,[])+' sizes in '+plist(j.id).length+' list'+(plist(j.id).length===1?'':'s')+'</div></div>'+
+  return '<div class="card"><div><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+projFrameTotal(j.id)+' frame'+(projFrameTotal(j.id)===1?'':'s')+' in '+plist(j.id).length+' list'+(plist(j.id).length===1?'':'s')+'</div></div>'+
   '<button class="btn" data-act="open" data-id="'+j.id+'">Open</button></div>';}).join('')||'<div class="empty">No jobs yet.</div>')+'</div>'+
  '<button class="btn" data-act="newJob" style="width:100%">+ New job</button>'+printedHTML()+syncHTML();
 }
 function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return 'All jobs';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]);}
+function statusHTML(pj){
+ var ls=plist(pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b);}),out='';
+ ls.forEach(function(J){var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;
+  out+='<div class="pr"><div class="r1"><b style="flex:1">'+esc(plabel(J))+'</b><button class="sm" data-act="openHist" data-lid="'+J.id+'">Open</button></div>'+gs.map(function(g){
+   var t=parseInt(ftv(J,g.key))||0,p=parseInt(pqv(J,g.key))||0,L=parse(g.len),nm=g.unnamed?'No name'+(L>0?' ('+fmt(L)+')':''):g.name;
+   return '<div class="note" style="margin:2px 0;color:var(--ink)"><b>'+esc(nm)+'</b>: '+t+' total \u00b7 '+p+' printed \u00b7 <b>'+Math.max(0,t-p)+' left</b>'+(p>t?' <span style="color:var(--bad)">(printed more than total)</span>':'')+'</div>';}).join('')+'</div>';});
+ return out?'<h3 style="margin:22px 0 6px">Frame status</h3>'+out:'';
+}
 function projHTML(){
  var P=proj(D.pj),p=D.path||[],opts,title;
  if(p.length===0){opts=[['cw',SYS.cw],['sf',SYS.sf]];title='Choose a system';}
@@ -566,7 +579,7 @@ function projHTML(){
  (p.length===0?'<input class="title" data-pjn="1" placeholder="Job name" aria-label="Job name" value="'+esc(P.name)+'">':'<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1>')+
  '<p class="sub">'+esc(title)+'</p><div class="jobs">'+opts.map(function(o){var pre=p.concat([o[0]]);
   return '<div class="card"><div><div class="nm">'+o[1]+'</div><div class="note" style="margin:0">'+pcount(P.id,pre)+' sizes</div></div><button class="btn" data-act="nav" data-k="'+o[0]+'">Open</button></div>';}).join('')+'</div>'+
- (p.length===0?'<div style="margin-top:24px"><button class="btn danger" data-act="delProj">Delete this job</button></div>':'')+'</div>';
+ (p.length===0?statusHTML(P.id):'')+(p.length===0?'<div style="margin-top:24px"><button class="btn danger" data-act="delProj">Delete this job</button></div>':'')+'</div>';
 }
 function syncHTML(){
  if(D.sync.url)return '<div class="card noprint" style="margin-top:18px"><h3>Sync</h3><p class="note" id="syMsg" style="margin:4px 0 8px">'+esc(syncStatus||'Sync is on.')+'</p><div class="row"><button class="sm grow" data-act="syncNow">Sync now</button><button class="sm" data-act="syncOff">Turn off</button></div></div>';
@@ -657,10 +670,10 @@ function sizesHTML(J){
 }
 function fqHTML(J){
  var gs=frameGroups(J);
- return '<h3>Frames</h3><p class="note" style="margin:2px 0 8px">The total of each frame on this job. Frame names are not case sensitive: CW1, Cw1 and cw1 count as one frame.</p>'+
+ return '<h3>Frames</h3><p class="note" style="margin:2px 0 8px">The total of each frame on this list, and how many have been printed. You can change either number by hand. Frame names are not case sensitive: CW1, Cw1 and cw1 count as one frame.</p>'+
  (gs.length?gs.map(function(g){
   var L=parse(g.len),lab=g.unnamed?'No frame name'+(L>0?' \u00b7 '+fmt(L):''):esc(g.name),cnt=g.rows.length;
-  return '<div class="pr"><div class="r1"><b style="flex:1;font:700 17px \'Barlow Semi Condensed\',Barlow,sans-serif">'+lab+'</b><span class="note" style="margin:0">'+cnt+' size'+(cnt===1?'':'s')+'</span></div><div class="qs"><div><label>Total frames</label><input inputmode="numeric" enterkeyhint="next" data-ft="'+esc(g.key)+'" placeholder="0" aria-label="'+esc(g.unnamed?'No frame name':g.name)+' total frames" value="'+esc(ftv(J,g.key))+'"></div><div><label>Color (optional)</label><input enterkeyhint="next" data-fc="'+esc(g.key)+'" placeholder="e.g. Black" aria-label="'+esc(g.unnamed?'No frame name':g.name)+' color" value="'+esc(clrv(J,g.key))+'"></div></div></div>';}).join(''):'<div class="empty">Enter a size above and its frame shows up here.</div>')+
+  return '<div class="pr"><div class="r1"><b style="flex:1;font:700 17px \'Barlow Semi Condensed\',Barlow,sans-serif">'+lab+'</b><span class="note" style="margin:0">'+cnt+' size'+(cnt===1?'':'s')+'</span></div><div class="note" data-left="'+esc(g.key)+'" style="margin:0 0 6px;font-weight:700">'+leftN(J,g.key)+' left to print</div><div class="qs"><div><label>Total frames</label><input inputmode="numeric" enterkeyhint="next" data-ft="'+esc(g.key)+'" placeholder="0" aria-label="'+esc(g.unnamed?'No frame name':g.name)+' total frames" value="'+esc(ftv(J,g.key))+'"></div><div><label>Printed so far</label><input inputmode="numeric" enterkeyhint="next" data-fp="'+esc(g.key)+'" placeholder="0" aria-label="'+esc(g.unnamed?'No frame name':g.name)+' printed so far" value="'+esc(pqv(J,g.key))+'"></div><div><label>Color (optional)</label><input enterkeyhint="next" data-fc="'+esc(g.key)+'" placeholder="e.g. Black" aria-label="'+esc(g.unnamed?'No frame name':g.name)+' color" value="'+esc(clrv(J,g.key))+'"></div></div></div>';}).join(''):'<div class="empty">Enter a size above and its frame shows up here.</div>')+
  '<button class="btn" data-act="mkList" style="width:100%;margin-top:12px">Make cut list</button>';
 }
 function cutHTML(J){
@@ -842,14 +855,15 @@ function recordPrint(J){var P=J.pj&&proj(J.pj);if(!P)return;
  var fr=relFrames(J,1).map(function(x){return x.name+' \u2013 '+x.q;}).join(' \u00b7 ');
  P.hist=P.hist||[];var now=Date.now(),last=P.hist[0];
  if(last&&last.lid===J.id&&last.fr===fr&&now-last.t<15*60000)last.t=now;
- else P.hist.unshift({id:uid(),lid:J.id,t:now,lab:plabel(J),fr:fr});
+ else{var it={};frameGroups(J).forEach(function(g){var q=parseInt(fqv(J,g.key,1))||0;if(q>0){it[g.key]=q;J.pq=J.pq||{};J.pq[g.key]=String((parseInt(pqv(J,g.key))||0)+q);}});
+  P.hist.unshift({id:uid(),lid:J.id,t:now,lab:plabel(J),fr:fr,it:it});}
  if(P.hist.length>200)P.hist.length=200;}
 function markPrinted(J,plans){recordPrint(J);
  var all={},changed=[];
  plans.forEach(function(pl){pl.rels.forEach(function(r){all[r.rel]=1;});});
  Object.keys(all).map(Number).filter(function(r){return D.view==='all'||String(r)===String(D.view);}).forEach(function(r){
   var sg=relSig(plans,r);if(J.printed[r]&&J.printed[r]!==sg)changed.push(r);J.printed[r]=sg;});
- save();return changed;
+ save();refreshFq();return changed;
 }
 function dropStatus(J,plans,d){
  if(d.usedRel===null||d.usedRel===undefined)return d.from==='manual'&&d.off?'Not used in planning':'Available';
@@ -1275,7 +1289,8 @@ document.addEventListener('input',function(e){
  else if(d.pn){J.profiles.forEach(function(p,i){if(p.id===d.pn){p.name=t.value;
    var ls=document.querySelectorAll('[data-lbl="'+p.id+'"]');for(var x=0;x<ls.length;x++)ls[x].textContent=pname(p,i);}});results();save();}
  else if(d.fc!==undefined){var PP=J.pj&&proj(J.pj);if(PP){PP.colors=PP.colors||{};PP.colors[d.fc]=t.value;var cs0=document.getElementById('cutSec');if(cs0&&!(cs0.contains(document.activeElement)))cs0.innerHTML=cutHTML(J);results();save();}}
-  else if(d.ft!==undefined){J.ft=J.ft||{};J.ft[d.ft]=t.value;var cs=document.getElementById('cutSec');if(cs&&!(cs.contains(document.activeElement)))cs.innerHTML=cutHTML(J);results();save();}
+  else if(d.ft!==undefined){J.ft=J.ft||{};J.ft[d.ft]=t.value;updLeft(J,d.ft);var cs=document.getElementById('cutSec');if(cs&&!(cs.contains(document.activeElement)))cs.innerHTML=cutHTML(J);results();save();}
+  else if(d.fp!==undefined){J.pq=J.pq||{};J.pq[d.fp]=t.value;updLeft(J,d.fp);save();}
   else if(d.fq!==undefined){J.fq=J.fq||{};(J.fq[d.fq]=J.fq[d.fq]||{})[d.rc]=t.value;results();save();}
  else if(d.r!==undefined){var r=J.rows[+d.r];if(!r)return;
   if(d.q){r.q=r.q||{};r.q[d.q]=t.value;}
@@ -1298,6 +1313,8 @@ document.addEventListener('change',function(e){
 document.addEventListener('click',function(e){
  var b=e.target.closest('button[data-act]');if(!b)return;var a=b.dataset.act,J=cur(),d=b.dataset;
  if(a==='newJob'){var np={id:'P'+uid(),kind:'proj',name:'',rows:[],t:Date.now()};D.jobs.push(np);D.pj=np.id;D.path=[];D.cur=null;D.view='all';draw();var ti=document.querySelector('.title');if(ti)ti.focus();}
+ else if(a==='delHist'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again';setTimeout(function(){if(b.isConnected){delete b.dataset.armed;b.textContent='Delete';}},4000);}
+  else{var PH=proj(d.pid);if(PH&&PH.hist){var he=PH.hist.filter(function(x){return x.id===d.hid;})[0];if(he){var HJ=he.it&&D.jobs.filter(function(x){return x.id===he.lid;})[0];if(HJ){HJ.pq=HJ.pq||{};Object.keys(he.it).forEach(function(k){HJ.pq[k]=String(Math.max(0,(parseInt(pqv(HJ,k))||0)-he.it[k]));});}PH.hist=PH.hist.filter(function(x){return x.id!==d.hid;});save();draw();}}}}
  else if(a==='openHist'){var HL=D.jobs.filter(function(x){return x.id===d.lid;})[0];if(HL){D.pj=HL.pj;D.path=[HL.sys,HL.sec].concat(HL.dir?[HL.dir]:[]);D.cur=HL.id;D.view='all';MK=true;draw();window.scrollTo(0,0);}}
  else if(a==='open'){D.pj=d.id;D.path=[];D.cur=null;D.view='all';draw();window.scrollTo(0,0);}
  else if(a==='home'){D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);}
