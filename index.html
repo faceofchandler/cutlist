@@ -324,6 +324,7 @@ function plist(pj){return D.jobs.filter(function(j){return j.pj===pj&&j.kind!=='
 function findList(pj,sys,sec,dir){var a=plist(pj).filter(function(j){return j.sys===sys&&j.sec===sec&&(j.dir||'')===(dir||'');});return a[0]||null;}
 function plabel(J){return J.sys?SYS[J.sys]+' \u2013 '+SEC[J.sec]+(J.dir?' \u2013 '+DIR[J.dir]:''):'';}
 function jname(J){var p=J.pj&&proj(J.pj);return (p?p.name:J.name)||'Untitled job';}
+function jhd(J){var t=J.sec==='door'?'Door parts':(J.dir?DIR[J.dir]:'');return jname(J)+(t?' \u2013 '+t:'');}
 function jt(J){var p=J.pj&&proj(J.pj),n=(p?p.name:J.name)||'Untitled job',l=plabel(J);return l?n+' \u2013 '+l:n;}
 function leafPath(p){return p.length===3||(p.length===2&&p[1]==='door');}
 function openLeaf(){MK=false;var p=D.path,pj=D.pj,l=findList(pj,p[0],p[1],p[2]);
@@ -892,7 +893,7 @@ function dropAddHTML(J){
 function refreshDrops(){var J=cur(),e=document.getElementById('dropList');if(J&&e&&lastPlans)e.innerHTML=dropListHTML(J,lastPlans);}
 function dropSheetHTML(J,plans,mode){
  var dateStr=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
- function hd(t){return '<div class="sh"><b>'+esc(jname(J))+' \u2013 '+t+'</b><span class="dt">'+dateStr+'</span></div>';}
+ function hd(t){return '<div class="sh"><b>'+esc(jhd(J))+' \u2013 '+t+'</b><span class="dt">'+dateStr+'</span></div>';}
  if(mode==='list'){
   var rows=allDrops(J,plans),html='<section class="pp">'+hd('Drop list');
   if(!rows.length)return html+'<p>No drops.</p></section>';
@@ -907,7 +908,7 @@ function dropSheetHTML(J,plans,mode){
   plans.forEach(function(pl,i){var rr=pl.rels.filter(function(x){return x.rel===r;})[0];if(!rr)return;
    var db=rr.bins.filter(function(b){return b.drop;});if(!db.length)return;any=true;
    var sub={bins:db,newTubes:0,errs:[],md:rr.md},groups=groupsFor(pl,sub,' \u2013 ',plab(J,i,pl));
-   html+='<section class="pp"><div class="sh"><b>'+esc(jname(J))+' \u2013 '+esc(pname(J.profiles[i],i))+' \u2013 cuts from drops</b><span class="dt">'+dateStr+'</span></div><div class="tubes">'+blocksHTML(groups,sub)+'</div></section>';});});
+   html+='<section class="pp"><div class="sh"><b>'+esc(jhd(J))+' \u2013 '+esc(pname(J.profiles[i],i))+' \u2013 cuts from drops</b><span class="dt">'+dateStr+'</span></div><div class="tubes">'+blocksHTML(groups,sub)+'</div></section>';});});
  return any?html:'<section class="pp">'+hd('Cuts from drops')+'<p>No cuts come from drops in this job.</p></section>';
 }
 function relFrames(J,r){
@@ -965,7 +966,7 @@ function buildSheet(J,plans){
  var kerf=fmtF(num(J.saw==='single'?J.kS:J.kD),64),tl=num(J.tL),tr=num(J.tR);
  var meta=(J.saw==='single'?'Single saw':'Double saw')+', kerf '+kerf+(tl||tr?', end trim '+fmtF(tl,64)+' / '+fmtF(tr,64):'')+', '+(J.opt==='big'?'big to small':'precise');
  var dateStr=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
- function head(r,extra){return '<div class="sh"><b>'+esc(jname(J))+(extra?' – '+esc(extra):'')+'</b><span class="dt">'+dateStr+'</span></div><div class="mt">'+meta+'</div>';}
+ function head(r,extra){return '<div class="sh"><b>'+esc(jhd(J))+(extra?' – '+esc(extra):'')+'</b><span class="dt">'+dateStr+'</span></div><div class="mt">'+meta+'</div>';}
  function find(pl,r){return pl.rels.filter(function(x){return x.rel===r;})[0];}
  var html='';
  rl.forEach(function(r){
@@ -1168,7 +1169,7 @@ function makePDF(J){
  }
  var jn=jt(J);
  rl.forEach(function(r){
-  var head=jname(J);
+  var head=jhd(J);
   pull(r,head);
   var onPull=true;
   plans.forEach(function(pl,i){var rr0=find(pl,r);if(!rr0||(!rr0.bins.length&&!rr0.errs.length))return;
