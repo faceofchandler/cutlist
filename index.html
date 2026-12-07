@@ -324,7 +324,7 @@ function plist(pj){return D.jobs.filter(function(j){return j.pj===pj&&j.kind!=='
 function findList(pj,sys,sec,dir){var a=plist(pj).filter(function(j){return j.sys===sys&&j.sec===sec&&(j.dir||'')===(dir||'');});return a[0]||null;}
 function plabel(J){return J.sys?SYS[J.sys]+' \u2013 '+SEC[J.sec]+(J.dir?' \u2013 '+DIR[J.dir]:''):'';}
 function jname(J){var p=J.pj&&proj(J.pj);return (p?p.name:J.name)||'Untitled job';}
-function jhd(J){var t=J.sec==='door'?'Door parts':(J.dir?DIR[J.dir]:'');return jname(J)+(t?' \u2013 '+t:'');}
+function jhd(J,pdf){var t=J.sec==='door'?'Door parts':(J.dir?DIR[J.dir]:'');return jname(J)+(t?(pdf?' - ':' \u2013 ')+t:'');}
 function jt(J){var p=J.pj&&proj(J.pj),n=(p?p.name:J.name)||'Untitled job',l=plabel(J);return l?n+' \u2013 '+l:n;}
 function leafPath(p){return p.length===3||(p.length===2&&p[1]==='door');}
 function openLeaf(){MK=false;var p=D.path,pj=D.pj,l=findList(pj,p[0],p[1],p[2]);
@@ -1169,7 +1169,7 @@ function makePDF(J){
  }
  var jn=jt(J);
  rl.forEach(function(r){
-  var head=jhd(J);
+  var head=jhd(J,true);
   pull(r,head);
   var onPull=true;
   plans.forEach(function(pl,i){var rr0=find(pl,r);if(!rr0||(!rr0.bins.length&&!rr0.errs.length))return;
