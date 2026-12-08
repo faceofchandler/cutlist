@@ -250,7 +250,7 @@ function adopt(){var ch=false;D.jobs.slice().forEach(function(j){if(j.kind==='pr
  if(!D.jobs.some(function(x){return x.id===pid;})&&!D.dels[pid])D.jobs.push({id:pid,kind:'proj',name:j.name||'',rows:[],t:Date.now()});
  j.pj=pid;j.sys='cw';j.sec='ext';j.dir='v';ch=true;});return ch;}
 adopt();convertSecs();
-if(!D.path)D.path=[];var c0=D.jobs.filter(function(x){return x.id===D.cur;})[0];if(c0&&c0.pj){D.pj=c0.pj;var cd0=isSec(c0)?(c0.dir==='v'?'cutv':'cuth'):c0.dir;D.path=[c0.sys,c0.sec].concat(cd0?[cd0]:[]);}else if(D.cur)D.cur=null;
+if(!D.path)D.path=[];var c0=D.jobs.filter(function(x){return x.id===D.cur;})[0];if(c0&&c0.pj){D.pj=c0.pj;D.path=pathOf(c0);}else if(D.cur)D.cur=null;
 if(D.pj&&!D.jobs.some(function(x){return x.id===D.pj;}))D.pj=null;
 function save(){
  D.jobs.forEach(function(j){var t=jstr(j);if(lastStr[j.id]!==t){lastStr[j.id]=t;j.t=Date.now();}});
@@ -322,13 +322,15 @@ function fmtF(x,den){var w=Math.floor(x+1e-9),f=(x-w)*den,fr=Math.round(f);
 function proj(id){for(var i=0;i<D.jobs.length;i++)if(D.jobs[i].id===id&&D.jobs[i].kind==='proj')return D.jobs[i];return null;}
 function plist(pj){return D.jobs.filter(function(j){return j.pj===pj&&j.kind!=='proj';});}
 function findList(pj,sys,sec,dir){var a=plist(pj).filter(function(j){return j.sys===sys&&j.sec===sec&&(j.dir||'')===(dir||'');});return a[0]||null;}
-function plabel(J){return J.sys?SYS[J.sys]+' \u2013 '+SEC[J.sec]+(J.dir?' \u2013 '+DIR[J.dir]:''):'';}
+function plabel(J){return J.sys?(J.sec==='door'?SYS[J.sys]+' \u2013 '+SEC[J.ds||'ext']+' \u2013 Door parts':SYS[J.sys]+' \u2013 '+SEC[J.sec]+(J.dir?' \u2013 '+DIR[J.dir]:'')):'';}
 function jname(J){var p=J.pj&&proj(J.pj);return (p?p.name:J.name)||'Untitled job';}
 function jhd(J,pdf){var t=J.sec==='door'?'Door parts':(J.dir?DIR[J.dir]:'');return jname(J)+(t?(pdf?' - ':' \u2013 ')+t:'');}
 function jt(J){var p=J.pj&&proj(J.pj),n=(p?p.name:J.name)||'Untitled job',l=plabel(J);return l?n+' \u2013 '+l:n;}
-function leafPath(p){return p.length===3||(p.length===2&&p[1]==='door');}
-function openLeaf(){MK=false;var p=D.path,pj=D.pj,dir=p[2]==='cutv'?'v':p[2]==='cuth'?'h':p[2],cp=p[2]==='cutv'||p[2]==='cuth',l=cp?secEnsure(pj,p[0],p[1])[dir]:findList(pj,p[0],p[1],dir);
- if(!l){l=newJob();l.pj=pj;l.sys=p[0];l.sec=p[1];l.dir=dir||'';var sib=plist(pj)[0];
+function leafPath(p){return p.length===4||(p.length===3&&p[2]!=='frames');}
+function pathOf(J){if(J.sec==='door')return[J.sys,J.ds||'ext','door'];if(isSec(J))return[J.sys,J.sec,'frames',J.dir==='v'?'cutv':'cuth'];return[J.sys,J.sec].concat(J.dir?[J.dir]:[]);}
+function findDoor(pj,sys,ds){var a=plist(pj).filter(function(j){return j.sys===sys&&j.sec==='door'&&(j.ds||'ext')===ds;});return a[0]||null;}
+function openLeaf(){MK=false;var p=D.path,pj=D.pj,cp=p.length===4,dir=cp?(p[3]==='cutv'?'v':'h'):(p[2]==='door'?'':p[2]),isD=p[2]==='door',l=cp?secEnsure(pj,p[0],p[1])[dir]:(isD?findDoor(pj,p[0],p[1]):findList(pj,p[0],p[1],dir));
+ if(!l){l=newJob();l.pj=pj;l.sys=p[0];l.sec=isD?'door':p[1];if(isD)l.ds=p[1];l.dir=dir||'';var sib=plist(pj)[0];
   if(sib)['saw','kS','kD','tL','tR','minDrop','minLeft','opt'].forEach(function(k){l[k]=sib[k];});D.jobs.push(l);}
  if(cp){MK=true;l.fq={};}
  D.cur=l.id;D.view='all';}
@@ -350,7 +352,7 @@ function frameGroups(J){var m={},out=[];J.rows.forEach(function(r){var nm=String
 function isSec(J){return !!J&&(J.dir==='v'||J.dir==='h')&&!!J.sec&&J.sec!=='door'&&!!J.sys;}
 function fk(n){return String(n==null?'':n).trim().toLowerCase();}
 function jobFor(el){var w=el&&el.closest?el.closest('[data-jid]'):null;if(w){var id=w.getAttribute('data-jid');for(var i=0;i<D.jobs.length;i++)if(D.jobs[i].id===id)return D.jobs[i];}return cur();}
-function cutPage(){var p=D.path||[];return p.length===3&&(p[2]==='cutv'||p[2]==='cuth');}
+function cutPage(){var p=D.path||[];return p.length===4&&(p[3]==='cutv'||p[3]==='cuth');}
 function mkSecList(pj,sys,sec,dir){var l=newJob();l.rows=[];l.ft={};l.pq={};l.v3=1;l.pj=pj;l.sys=sys;l.sec=sec;l.dir=dir;var sib=plist(pj)[0];
  if(sib)['saw','kS','kD','tL','tR','minDrop','minLeft','opt'].forEach(function(k){l[k]=sib[k];});D.jobs.push(l);return l;}
 function secEnsure(pj,sys,sec){return{v:findList(pj,sys,sec,'v')||mkSecList(pj,sys,sec,'v'),h:findList(pj,sys,sec,'h')||mkSecList(pj,sys,sec,'h')};}
@@ -376,6 +378,7 @@ function convertSecs(){D.jobs.slice().forEach(function(P){if(P.kind!=='proj')ret
 function projFrameTotal(pj){var t=0;plist(pj).forEach(function(J){
  if(J.dir==='v'&&isSec(J)){(J.fn||[]).forEach(function(e){if(fk(e.name))t+=parseInt(e.q)||0;});}
  else if(J.sec==='door')t+=listFrameTotal(J);});return t;}
+function projFrameTotalSec(pj,sys,sec){var t=0;plist(pj).forEach(function(J){if(J.sys!==sys)return;if(J.dir==='v'&&isSec(J)&&J.sec===sec){(J.fn||[]).forEach(function(e){if(fk(e.name))t+=parseInt(e.q)||0;});}else if(J.sec==='door'&&(J.ds||'ext')===sec)t+=listFrameTotal(J);});return t;}
 function projStats(pj){var o={v:[0,0],h:[0,0],pp:[0,0]};plist(pj).forEach(function(J){if(J.sec==='door'||!o[J.dir])return;
  frameGroups(J).forEach(function(g){o[J.dir][0]+=parseInt(pqv(J,g.key))||0;o[J.dir][1]+=parseInt(ftv(J,g.key))||0;});});return o;}
 function statsLine(pj){var o=projStats(pj),a=[];
@@ -398,7 +401,7 @@ function frameEvent(t,d,isChange){
  renameFrame(V,e,nn);save();
  var body=document.querySelector('[data-fa="'+id+'"]');if(body&&!body.contains(document.activeElement))body.innerHTML=frameBody(V,H,e);
 }
-function newJob(){return{id:uid(),name:'',stock:'288',saw:'single',kS:'0.125',kD:'0.25',tL:'0',tR:'0',minDrop:'12',minLeft:'2',opt:'precise',relCount:1,profiles:[],fq:{},drops:[],printed:{},maxSizes:'4',rows:[blankRow()]};}
+function newJob(){return{id:uid(),name:'',stock:'288',saw:'single',kS:'0.125',kD:'0.25',tL:'1',tR:'0',minDrop:'12',minLeft:'2',opt:'precise',relCount:1,profiles:[],fq:{},drops:[],printed:{},maxSizes:'4',rows:[blankRow()]};}
 function plab(J,i,pl){var n=pname(J.profiles[i],i);return pl&&pl.st!==288?n+' ('+fmt(pl.st)+')':n;}
 function pname(p,i){return p.name||('Profile '+(i+1));}
 
@@ -525,10 +528,10 @@ function packRelease(items,pool,cfg){
  return best;
 }
 var PC=null;
-function slab(J){return J.sys?(J.sys==='sf'?'SF ':'CW ')+(J.sec==='door'?'Door parts':(J.sec==='ext'?'Ext ':'Int ')+(J.dir==='h'?'horiz':J.dir==='pp'?'pressure plate':'verticals')):'';}
+function slab(J){return J.sys?(J.sys==='sf'?'SF ':'CW ')+(J.sec==='door'?(J.ds==='int'?'Int ':'Ext ')+'door parts':(J.sec==='ext'?'Ext ':'Int ')+(J.dir==='h'?'horiz':J.dir==='pp'?'pressure plate':'verticals')):'';}
 function dshort(J){return J.sec==='door'?'Doors':(J.dir==='h'?'Horiz':J.dir==='pp'?'Pressure plates':'Verticals');}
 function pkey(p){var n=String(p.name||'').trim().toLowerCase();return n||null;}
-function rankOf(j){return(j.dir==='v'?0:j.dir==='h'?1:j.dir==='pp'?2:3)*100+(j.sys==='sf'?10:0)+(j.sec==='ext'?0:j.sec==='int'?1:2);}
+function rankOf(j){return(j.dir==='v'?0:j.dir==='h'?1:j.dir==='pp'?2:3)*100+(j.sys==='sf'?10:0)+(j.sec==='ext'?0:j.sec==='int'?1:(j.ds==='int'?3:2));}
 function projPlans(J){
  if(!J.pj)return null;if(PC&&PC.pj===J.pj)return PC.out;
  var lists=plist(J.pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b)||(a.id<b.id?-1:1);}),S={},out={};
@@ -596,6 +599,8 @@ function planWith(J,pid,classic,extra){
 }
 
 /* ---------- views ---------- */
+function optCount(pj,pre){var n;if(pre.length===1)return pcount(pj,pre)+' sizes';if(pre.length===2){return projFrameTotalSec(pj,pre[0],pre[1])+' frames';}if(pre[2]==='frames'){var V=findList(pj,pre[0],pre[1],'v'),H=findList(pj,pre[0],pre[1],'h'),m={};[V,H].forEach(function(L){(L?L.rows:[]).forEach(function(r){var k=String(r.frame||'').trim().toLowerCase();if(k)m[k]=1;});});return Object.keys(m).length+' frames';}
+ if(pre[2]==='door'){var d=findDoor(pj,pre[0],pre[1]);n=d?d.rows.filter(function(r){return parse(r.len)>0;}).length:0;return n+' sizes';}return pcount(pj,[pre[0],pre[1],pre[2]])+' sizes';}
 function pcount(pj,pre){return plist(pj).filter(function(j){return pre.every(function(k,i){return[j.sys,j.sec,j.dir||''][i]===k;});}).reduce(function(a,j){return a+j.rows.filter(function(r){return parse(r.len)>0;}).length;},0);}
 function printedHTML(){
  var all=[];D.jobs.forEach(function(p){if(p.kind==='proj'&&p.hist)p.hist.forEach(function(h){all.push({p:p,h:h});});});
@@ -608,13 +613,13 @@ function printedHTML(){
 }
 function homeHTML(){
  var ps=D.jobs.filter(function(j){return j.kind==='proj';});
- return '<h1>Tube cut optimizer</h1><p class="sub">One job per project. Inside a job: Curtain wall or Storefront, then Exterior, Interior or Door parts. Exterior and Interior hold your frames with their verticals and horizontals.</p>'+
+ return '<h1>Tube cut optimizer</h1><p class="sub">One job per project. Inside a job: Curtain wall or Storefront, then Exterior or Interior. Each one holds Frames (with their verticals and horizontals), Door parts, and on curtain wall Pressure plates.</p>'+
  '<div class="jobs">'+(ps.map(function(j){
   return '<div class="card"><div><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+projFrameTotal(j.id)+' frame'+(projFrameTotal(j.id)===1?'':'s')+'</div>'+(statsLine(j.id)?'<div class="note" style="margin:2px 0 0">'+esc(statsLine(j.id))+'</div>':'')+'</div>'+
   '<button class="btn" data-act="open" data-id="'+j.id+'">Open</button></div>';}).join('')||'<div class="empty">No jobs yet.</div>')+'</div>'+
  '<button class="btn" data-act="newJob" style="width:100%">+ New job</button>'+printedHTML()+syncHTML();
 }
-function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return 'All jobs';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]);}
+function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return 'All jobs';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
 function statusHTML(pj){
  var ls=plist(pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b);}),out='';
  ls.forEach(function(J){var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;
@@ -626,12 +631,12 @@ function statusHTML(pj){
 function projHTML(){
  var P=proj(D.pj),p=D.path||[],opts,title;
  if(p.length===0){opts=[['cw',SYS.cw],['sf',SYS.sf]];title='Choose a system';}
- else if(p.length===1){opts=[['ext',SEC.ext],['int',SEC.int],['door',SEC.door]];title=SYS[p[0]];}
- else{opts=[['v',DIR.v],['h',DIR.h]].concat(p[0]==='cw'?[['pp',DIR.pp]]:[]);title=SYS[p[0]]+' \u2013 '+SEC[p[1]];}
+ else if(p.length===1){opts=[['ext',SEC.ext],['int',SEC.int]];title=SYS[p[0]];}
+ else{opts=[['frames','Frames'],['door','Door parts']].concat(p[0]==='cw'?[['pp','Pressure plates']]:[]);title=SYS[p[0]]+' \u2013 '+SEC[p[1]];}
  return '<div class="noprint"><button class="back" data-act="up">\u2190 '+esc(backLabel())+'</button>'+
  (p.length===0?'<input class="title" data-pjn="1" placeholder="Job name" aria-label="Job name" value="'+esc(P.name)+'">':'<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1>')+
  '<p class="sub">'+esc(title)+'</p><div class="jobs">'+opts.map(function(o){var pre=p.concat([o[0]]);
-  return '<div class="card"><div><div class="nm">'+o[1]+'</div><div class="note" style="margin:0">'+pcount(P.id,pre)+' sizes</div></div><button class="btn" data-act="nav" data-k="'+o[0]+'">Open</button></div>';}).join('')+'</div>'+
+  return '<div class="card"><div><div class="nm">'+o[1]+'</div><div class="note" style="margin:0">'+optCount(P.id,pre)+'</div></div><button class="btn" data-act="nav" data-k="'+o[0]+'">Open</button></div>';}).join('')+'</div>'+
  (p.length===0?statusHTML(P.id):'')+(p.length===0?'<div style="margin-top:24px"><button class="btn danger" data-act="delProj">Delete this job</button></div>':'')+'</div>';
 }
 function syncHTML(){
@@ -656,7 +661,7 @@ function settingsHTML(J){
  
  '<div class="grid" style="margin-bottom:8px"><div><label>Minimum leftover (in)</label><input data-s="minLeft" inputmode="decimal" value="'+esc(J.minLeft)+'"></div></div>'+
  '<div class="grid g3"><div><label>Single kerf</label><input data-s="kS" value="'+esc(J.kS)+'"></div><div><label>Double kerf</label><input data-s="kD" value="'+esc(J.kD)+'"></div>'+
- '<div><label>End trim, each end</label><div class="grid"><input data-s="tL" aria-label="Left trim" value="'+esc(J.tL)+'"><input data-s="tR" aria-label="Right trim" value="'+esc(J.tR)+'"></div></div></div>';
+ '<div><label>Left end trim</label><input data-s="tL" aria-label="Left trim" value="'+esc(J.tL)+'"></div></div>'+(num(J.tR)!==0?'<div class="grid" style="margin-top:8px"><div><label>Right end trim (old value, set to 0 to remove)</label><input data-s="tR" aria-label="Right trim" value="'+esc(J.tR)+'"></div></div>':'');
 }
 function profilesHTML(J,ttl){
  return '<h3>'+(ttl||'Profiles')+'</h3><p class="note" style="margin:2px 0 8px">The tube types'+(ttl?' for these '+ttl.toLowerCase().replace(' profiles','')+'s':' in this job')+', each with its own bar length (usually 288).</p>'+
@@ -776,7 +781,6 @@ function sectionHTML(){
  (lv||lh?'<section class="card"><h3>Sizes with no frame name</h3><p class="note" style="margin:2px 0 8px">Give each one a frame name to move it into that frame.</p>'+(lv?'<div class="sl">Verticals</div>'+lv:'')+(lh?'<div class="sl">Horizontals</div>'+lh:'')+'</section>':'')+
  '<section class="card"><h3>Cut lists</h3><p class="note" style="margin:2px 0 8px">Pick how many of each frame to cut. Verticals and horizontals are separate lists and share drops.</p>'+
  '<div class="row" style="gap:8px"><button class="btn grow" data-act="nav" data-k="cutv">Make vertical cut list</button><button class="btn grow" data-act="nav" data-k="cuth">Make horizontal cut list</button></div></section>'+
- (sys==='cw'?'<div class="jobs"><div class="card"><div><div class="nm">Pressure plate</div><div class="note" style="margin:0">'+pcount(P.id,[sys,sec,'pp'])+' sizes</div></div><button class="btn" data-act="nav" data-k="pp">Open</button></div></div>':'')+
  '</div>';
 }
 function fqPanelHTML(J){
@@ -798,7 +802,7 @@ function cutPageHTML(J){
  '<p class="note noprint">Kerf comes off every cut; trim comes off each tube end.</p></div>'+
  '<div class="noprint"><section class="card" id="dropSec"><h3>Drops</h3><p class="note" style="margin:2px 0 8px">Leftover pieces for the whole job. Verticals are planned first; Horizontals and Door parts use what Verticals leave when the profile name and color match. Drops used in a list you print are marked used automatically.</p><div id="dropList"></div>'+dropAddHTML(J)+'</section></div>';
 }
-function pageHTML(){var p=D.path||[];return (p.length===2&&p[1]!=='door')?sectionHTML():projHTML();}
+function pageHTML(){var p=D.path||[];return (p.length===3&&p[2]==='frames')?sectionHTML():projHTML();}
 function jobHTML(J){
  return '<div class="noprint"><button class="back" data-act="up">\u2190 '+esc(backLabel())+'</button>'+
  '<h1 class="title" style="margin-bottom:10px">'+esc(jt(J))+'</h1>'+
@@ -1431,7 +1435,7 @@ document.addEventListener('click',function(e){
  if(a==='newJob'){var np={id:'P'+uid(),kind:'proj',name:'',rows:[],t:Date.now()};D.jobs.push(np);D.pj=np.id;D.path=[];D.cur=null;D.view='all';draw();var ti=document.querySelector('.title');if(ti)ti.focus();}
  else if(a==='delHist'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again';setTimeout(function(){if(b.isConnected){delete b.dataset.armed;b.textContent='Delete';}},4000);}
   else{var PH=proj(d.pid);if(PH&&PH.hist){var he=PH.hist.filter(function(x){return x.id===d.hid;})[0];if(he){var HJ=he.it&&D.jobs.filter(function(x){return x.id===he.lid;})[0];if(HJ){HJ.pq=HJ.pq||{};Object.keys(he.it).forEach(function(k){HJ.pq[k]=String(Math.max(0,(parseInt(pqv(HJ,k))||0)-he.it[k]));});}PH.hist=PH.hist.filter(function(x){return x.id!==d.hid;});save();draw();}}}}
- else if(a==='openHist'){var HL=D.jobs.filter(function(x){return x.id===d.lid;})[0];if(HL){D.pj=HL.pj;var dd2=isSec(HL)?(HL.dir==='v'?'cutv':'cuth'):HL.dir;D.path=[HL.sys,HL.sec].concat(dd2?[dd2]:[]);D.cur=HL.id;D.view='all';MK=true;
+ else if(a==='openHist'){var HL=D.jobs.filter(function(x){return x.id===d.lid;})[0];if(HL){D.pj=HL.pj;D.path=pathOf(HL);D.cur=HL.id;D.view='all';MK=true;
   if(isSec(HL)){HL.fq={};var P4=proj(HL.pj),he4=d.hid&&P4&&P4.hist?P4.hist.filter(function(x){return x.id===d.hid;})[0]:null;if(he4&&he4.it)Object.keys(he4.it).forEach(function(k4){HL.fq[k4]={1:String(he4.it[k4])};});}
   draw();window.scrollTo(0,0);}}
  else if(a==='open'){D.pj=d.id;D.path=[];D.cur=null;D.view='all';draw();window.scrollTo(0,0);}
