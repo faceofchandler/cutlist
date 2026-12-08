@@ -403,7 +403,8 @@ function frameEvent(t,d,isChange){
 }
 function newJob(){return{id:uid(),name:'',stock:'288',saw:'single',kS:'0.125',kD:'0.25',tL:'1',tR:'0',minDrop:'12',minLeft:'2',opt:'precise',relCount:1,profiles:[],fq:{},drops:[],printed:{},maxSizes:'4',rows:[blankRow()]};}
 function plab(J,i,pl){var n=pname(J.profiles[i],i);return pl&&pl.st!==288?n+' ('+fmt(pl.st)+')':n;}
-function pname(p,i){return p.name||('Profile '+(i+1));}
+function pname(p,i){var a=String(p.pn||'').trim(),b=String(p.name||'').trim();return a&&b?a+' - '+b:(a||b||('Profile '+(i+1)));}
+function dupPN(J){var seen={},d={};J.profiles.forEach(function(p){var k=String(p.pn||'').trim().toLowerCase();if(!k)return;if(seen[k])d[k]=String(p.pn).trim();seen[k]=1;});var a=Object.keys(d).map(function(k){return d[k];});return a.length?'Part number '+a.join(', ')+' is listed more than once. Each part number should be listed once.':'';}
 
 /* ---------- planning ---------- */
 var OVR={},lastPlans=null;
@@ -530,7 +531,7 @@ function packRelease(items,pool,cfg){
 var PC=null;
 function slab(J){return J.sys?(J.sys==='sf'?'SF ':'CW ')+(J.sec==='door'?(J.ds==='int'?'Int ':'Ext ')+'door parts':(J.sec==='ext'?'Ext ':'Int ')+(J.dir==='h'?'horiz':J.dir==='pp'?'pressure plate':'verticals')):'';}
 function dshort(J){return J.sec==='door'?'Doors':(J.dir==='h'?'Horiz':J.dir==='pp'?'Pressure plates':'Verticals');}
-function pkey(p){var n=String(p.name||'').trim().toLowerCase();return n||null;}
+function pkey(p){var a=String(p.pn||'').trim().toLowerCase();if(a)return 'pn:'+a;var n=String(p.name||'').trim().toLowerCase();return n?'d:'+n:null;}
 function rankOf(j){return(j.dir==='v'?0:j.dir==='h'?1:j.dir==='pp'?2:3)*100+(j.sys==='sf'?10:0)+(j.sec==='ext'?0:j.sec==='int'?1:(j.ds==='int'?3:2));}
 function projPlans(J){
  if(!J.pj)return null;if(PC&&PC.pj===J.pj)return PC.out;
@@ -664,9 +665,10 @@ function settingsHTML(J){
  '<div><label>Left end trim</label><input data-s="tL" aria-label="Left trim" value="'+esc(J.tL)+'"></div></div>'+(num(J.tR)!==0?'<div class="grid" style="margin-top:8px"><div><label>Right end trim (old value, set to 0 to remove)</label><input data-s="tR" aria-label="Right trim" value="'+esc(J.tR)+'"></div></div>':'');
 }
 function profilesHTML(J,ttl){
- return '<h3>'+(ttl||'Profiles')+'</h3><p class="note" style="margin:2px 0 8px">The tube types'+(ttl?' for these '+ttl.toLowerCase().replace(' profiles','')+'s':' in this job')+', each with its own bar length (usually 288).</p>'+
- (J.profiles.length?'<div class="row note" style="margin:0 0 2px"><span class="grow">Profile name</span><span style="width:96px">Bar length (in)</span><span style="width:88px">Bars on hand</span><span style="width:44px"></span></div>':'')+
- J.profiles.map(function(p,i){return '<div class="row" style="margin-bottom:6px"><input class="grow" enterkeyhint="next" data-pn="'+p.id+'" placeholder="Profile '+(i+1)+' name" aria-label="Profile name" value="'+esc(p.name)+'"><input style="width:96px;flex:none" inputmode="decimal" enterkeyhint="next" data-ps="'+p.id+'" placeholder="288" aria-label="Bar length in inches" value="'+esc(p.stock||'')+'"><input style="width:88px;flex:none" inputmode="numeric" enterkeyhint="next" data-pb="'+p.id+'" placeholder="optional" aria-label="Total bars on hand (optional)" value="'+esc(p.bars||'')+'"><button class="x" tabindex="-1" data-act="delProf" data-id="'+p.id+'" aria-label="Delete profile">✕</button></div>';}).join('')+
+ return '<h3>'+(ttl||'Profiles')+'</h3><p class="note" style="margin:2px 0 8px">The tube types'+(ttl?' for these '+ttl.toLowerCase().replace(' profiles','')+'s':' in this job')+', each with a part number and/or a description (one is enough) and its own bar length (usually 288). Drops match on part number first; a description only matches when there is no part number.</p>'+
+ J.profiles.map(function(p,i){return '<div class="pr" style="margin-bottom:8px;padding-bottom:8px"><div class="row" style="margin-bottom:6px"><input style="width:120px;flex:none" enterkeyhint="next" data-pnum="'+p.id+'" placeholder="Part number" aria-label="Part number" value="'+esc(p.pn||'')+'"><input class="grow" enterkeyhint="next" data-pn="'+p.id+'" placeholder="Description" aria-label="Description" value="'+esc(p.name)+'"><button class="x" tabindex="-1" data-act="delProf" data-id="'+p.id+'" aria-label="Delete profile">✕</button></div>'+
+  '<div class="row"><input style="width:120px;flex:none" inputmode="decimal" enterkeyhint="next" data-ps="'+p.id+'" placeholder="Bar length" aria-label="Bar length in inches" value="'+esc(p.stock||'')+'"><input class="grow" inputmode="numeric" enterkeyhint="next" data-pb="'+p.id+'" placeholder="Bars on hand (optional)" aria-label="Total bars on hand (optional)" value="'+esc(p.bars||'')+'"></div></div>';}).join('')+
+ '<div class="note" data-pdw="'+J.id+'" style="color:var(--bad);margin:0 0 6px">'+esc(dupPN(J))+'</div>'+
  '<button class="ghost" data-act="addProf">+ Add profile</button>';
 }
 function releasesHTML(J){
@@ -800,7 +802,7 @@ function cutPageHTML(J){
  '<section class="card">'+settingsHTML(J)+'</section><section class="card" id="fqSec">'+fqPanelHTML(J)+'</section></div>'+
  '<div id="cutWrap" style="display:block"><h2 id="rtitle"></h2><div class="row noprint" style="margin-bottom:8px"><button class="btn" id="pbtn" data-act="print">Print cut list</button></div><div id="results"></div>'+
  '<p class="note noprint">Kerf comes off every cut; trim comes off each tube end.</p></div>'+
- '<div class="noprint"><section class="card" id="dropSec"><h3>Drops</h3><p class="note" style="margin:2px 0 8px">Leftover pieces for the whole job. Verticals are planned first; Horizontals and Door parts use what Verticals leave when the profile name and color match. Drops used in a list you print are marked used automatically.</p><div id="dropList"></div>'+dropAddHTML(J)+'</section></div>';
+ '<div class="noprint"><section class="card" id="dropSec"><h3>Drops</h3><p class="note" style="margin:2px 0 8px">Leftover pieces for the whole job. Verticals are planned first; Horizontals and Door parts use what Verticals leave when the part number (or the description, if there is no part number) and color match. Drops used in a list you print are marked used automatically.</p><div id="dropList"></div>'+dropAddHTML(J)+'</section></div>';
 }
 function pageHTML(){var p=D.path||[];return (p.length===3&&p[2]==='frames')?sectionHTML():projHTML();}
 function jobHTML(J){
@@ -1405,6 +1407,7 @@ document.addEventListener('input',function(e){
  else if(d.pb){J.profiles.forEach(function(p){if(p.id===d.pb)p.bars=t.value;});results();save();}
  else if(d.mr!==undefined){var rm=J.rows[+d.mr];if(!rm)return;rm.m=rm.m||{};rm.m.v2=1;rm.m[d.ms]=rm.m[d.ms]||{};rm.m[d.ms][d.mf]=t.value;var pv=document.querySelector('[data-mprev="'+d.mr+'"]');if(pv)pv.innerHTML=mprevHTML(rm);results();save();}
  else if(d.s){J[d.s]=t.value;if(d.s==='dd0'||d.s==='dd1'){var kk=d.s.slice(2),vv=ddOne(J,kk);[].forEach.call(document.querySelectorAll('[data-ddw="'+kk+'"]'),function(w){w.style.display=vv?'flex':'none';var tx=w.querySelector('[data-ddt]');if(tx)tx.textContent='-'+ddLab(J,kk);});}results();save();}
+ else if(d.pnum){J.profiles.forEach(function(p,i){if(p.id===d.pnum){p.pn=t.value;var ls=document.querySelectorAll('[data-lbl="'+p.id+'"]');for(var x=0;x<ls.length;x++)ls[x].textContent=pname(p,i);}});var dw=document.querySelector('[data-pdw="'+J.id+'"]');if(dw)dw.textContent=dupPN(J);results();save();}
  else if(d.pn){J.profiles.forEach(function(p,i){if(p.id===d.pn){p.name=t.value;
    var ls=document.querySelectorAll('[data-lbl="'+p.id+'"]');for(var x=0;x<ls.length;x++)ls[x].textContent=pname(p,i);}});results();save();}
  else if(d.fc!==undefined){var PP=J.pj&&proj(J.pj);if(PP){PP.colors=PP.colors||{};PP.colors[d.fc]=t.value;var cs0=document.getElementById('cutSec');if(cs0&&!(cs0.contains(document.activeElement)))cs0.innerHTML=cutHTML(J);results();save();}}
@@ -1473,7 +1476,7 @@ document.addEventListener('click',function(e){
  else if(a==='ovrOff'){delete OVR[J.id+'|'+d.pid];results();}
  else if(a==='saw'){J.saw=d.v;draw();}
  else if(a==='opt'){J.opt=d.v;draw();}
- else if(a==='addProf'){J.profiles.push({id:uid(),name:'',stock:'288'});draw();var pw=document.querySelector('[data-jid="'+J.id+'"]')||document,ins=pw.querySelectorAll('[data-pn]');if(ins.length)ins[ins.length-1].focus();}
+ else if(a==='addProf'){J.profiles.push({id:uid(),name:'',stock:'288'});draw();var pw=document.querySelector('[data-jid="'+J.id+'"]')||document,ins=pw.querySelectorAll('[data-pnum]');if(ins.length)ins[ins.length-1].focus();}
  else if(a==='delProf'){J.profiles=J.profiles.filter(function(p){return p.id!==d.id;});J.rows.forEach(function(r){if(r.q)delete r.q[d.id];});draw();}
  else if(a==='mkList'){MK=true;var cw=document.getElementById('cutWrap');if(cw){cw.style.display='block';var cs2=document.getElementById('cutSec');if(cs2)cs2.innerHTML=cutHTML(J);cw.scrollIntoView({behavior:'smooth',block:'start'});}}
  else if(a==='relAdd'){if(J.relCount<20){J.relCount++;draw();}}
