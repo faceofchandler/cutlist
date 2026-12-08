@@ -1464,7 +1464,7 @@ document.addEventListener('click',function(e){
  else if(a==='syncNow'){doSync();}
  else if(a==='syncOff'){D.sync.url='';syncStatus='';save();draw();}
  else if(a==='gsCopy'){var ta=document.getElementById('gsCode');ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}setSyncMsg(ok?'Script copied.':'Tap the script box, select all, and copy.');}
- else if(a==='pvback'){REPRINT=false;document.body.classList.remove('pv');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(cur())results();window.scrollTo(0,0);}
+ else if(a==='pvback'){var wasRP=REPRINT;REPRINT=false;document.body.classList.remove('pv');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(wasRP){MK=false;D.cur=null;D.pj=null;D.path=[];D.view='all';draw();}else if(cur())results();window.scrollTo(0,0);}
  else if(a==='pdf'){savePDF();}
  else if(a==='addFrame'){var o2=secOf();if(o2){frameList(o2.v,o2.h);var ne={id:'f'+uid(),name:'',q:'1'};o2.v.fn.push(ne);draw();var ni=document.querySelector('[data-frn="'+ne.id+'"]');if(ni)ni.focus();}}
  else if(a==='delFrame'){var o3=secOf(),fe=o3&&(o3.v.fn||[]).filter(function(x){return x.id===d.fid;})[0];
