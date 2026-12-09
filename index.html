@@ -796,8 +796,12 @@ function frameBlock(V,H,e){
   '<button class="btn" data-act="togFrame" data-fid="'+e.id+'" style="margin-top:6px">\u25B4 Collapse this frame</button>'+
   '<div class="fw" data-frw="'+e.id+'">'+esc(e.warn||'')+'</div><div data-fa="'+e.id+'">'+frameBody(V,H,e)+'</div></div>';
 }
-function sumHTML(fl){return '<h3 style="margin-bottom:8px">Frames summary</h3>'+(fl.length?fl.map(function(e){var c=(proj(D.pj)||{}).colors,cc=c&&c[fk(e.name)];return '<div class="pr"><div class="r1"><b style="flex:1;font:700 17px \'Barlow Semi Condensed\',Barlow,sans-serif">'+esc(e.name||'No frame name')+(cc?' \u00b7 '+esc(cc):'')+'</b><span class="note" style="margin:0">'+esc(e.q||'0')+' total</span></div></div>';}).join('')+'<div class="note" style="margin:8px 0 0">'+fl.length+' frame'+(fl.length===1?'':'s')+' \u00b7 '+fl.reduce(function(a,e){return a+(parseInt(e.q)||0);},0)+' total</div>':'<div class="empty">No frames yet.</div>');}
-function sumRefresh(){var o=secOf(),el=document.getElementById('fsum');if(o&&el)el.innerHTML=sumHTML(frameList(o.v,o.h));}
+function sumHTML(fl,V,H){var out='';
+ [V,H].forEach(function(J){if(!J)return;var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;
+  out+='<div class="pr"><div class="r1"><b style="flex:1">'+esc(plabel(J))+'</b></div>'+gs.map(function(g){var t=parseInt(ftv(J,g.key))||0,p=parseInt(pqv(J,g.key))||0,L=parse(g.len),nm=g.unnamed?'No name'+(L>0?' ('+fmt(L)+')':''):g.name;
+   return '<div class="note" style="margin:2px 0;color:var(--ink)"><b>'+esc(nm)+'</b>: '+t+' total \u00b7 '+p+' completed \u00b7 '+ipv(J,g.key)+' in process \u00b7 <b>'+Math.max(0,t-p-ipv(J,g.key))+' left</b>'+(p>t?' <span style="color:var(--bad)">(completed more than total)</span>':'')+'</div>';}).join('')+'</div>';});
+ return '<h3 style="margin-bottom:8px">Frame status</h3>'+(out||'<div class="empty">No frames yet.</div>');}
+function sumRefresh(){var o=secOf(),el=document.getElementById('fsum');if(o&&el){frameList(o.v,o.h);el.innerHTML=sumHTML(null,o.v,o.h);}}
 function sectionHTML(){
  var P=proj(D.pj),p=D.path,sys=p[0],sec=p[1],o=secEnsure(P.id,sys,sec),V=o.v,H=o.h,fl=frameList(V,H);
  function loose(L){var h='';L.rows.forEach(function(r,i){if(!String(r.frame||'').trim()&&(r.len||Object.keys(r.q||{}).some(function(x){return r.q[x];})))h+=rowHTML(L,r,i);});return h?'<div data-jid="'+L.id+'">'+h+'</div>':'';}
@@ -806,7 +810,7 @@ function sectionHTML(){
  '<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1><p class="sub">'+esc(SYS[sys]+' – '+SEC[sec])+'</p>'+
  '<section class="card"><h3>Cut lists</h3><p class="note" style="margin:2px 0 8px">Pick how many of each frame to cut. Verticals and horizontals are separate lists and share drops.</p>'+
  '<div class="row" style="gap:8px"><button class="btn grow" data-act="nav" data-k="cutv">Make vertical cut list</button><button class="btn grow" data-act="nav" data-k="cuth">Make horizontal cut list</button></div></section>'+
- '<section class="card" id="fsum">'+sumHTML(fl)+'</section>'+
+ '<section class="card" id="fsum">'+sumHTML(fl,V,H)+'</section>'+
  '<section class="card" data-jid="'+V.id+'">'+profilesHTML(V,'Vertical profiles')+'</section>'+
  '<section class="card" data-jid="'+H.id+'">'+profilesHTML(H,'Horizontal profiles')+'</section>'+
  '<section class="card"><h3>Frames</h3><p class="note" style="margin:2px 0 8px">Add a frame, give it a name and a quantity, then add its verticals and horizontals. Lengths are in inches. Frame names are not case sensitive.</p>'+
