@@ -397,7 +397,7 @@ function secOf(){var P=proj(D.pj),p=D.path||[];return P&&p.length>=2?secEnsure(P
 function frameEvent(t,d,isChange){
  var o=secOf();if(!o)return;var V=o.v,H=o.h,id=d.frn||d.frq||d.fcf,e=(V.fn||[]).filter(function(x){return x.id===id;})[0];if(!e)return;
  var w=document.querySelector('[data-frw="'+id+'"]');
- if(d.frq!==undefined){setQ(V,e,t.value);if(w)w.textContent='';save();return;}
+ if(d.frq!==undefined){setQ(V,e,t.value);if(w)w.textContent='';save();sumRefresh();return;}
  if(d.fcf!==undefined){var PP=proj(V.pj),k=fk(e.name);if(PP&&k){PP.colors=PP.colors||{};PP.colors[k]=t.value;save();}else if(w)w.textContent='Name the frame first.';return;}
  var nn=t.value.trim(),k0=fk(e.name),hasRows=!!k0&&secLists(V).some(function(L){return L.rows.some(function(r){return fk(r.frame)===k0;});});
  if(!isChange&&hasRows)return;
@@ -406,7 +406,7 @@ function frameEvent(t,d,isChange){
  if(!nn&&hasRows){if(w)w.textContent='A frame needs a name.';return;}
  if(w)w.textContent='';
  if(nn===String(e.name||'').trim())return;
- renameFrame(V,e,nn);save();
+ renameFrame(V,e,nn);save();sumRefresh();
  var body=document.querySelector('[data-fa="'+id+'"]');if(body&&!body.contains(document.activeElement))body.innerHTML=frameBody(V,H,e);
 }
 function newJob(){return{id:uid(),name:'',stock:'288',saw:'single',kS:'0.125',kD:'0.25',tL:'1',tR:'0',minDrop:'12',minLeft:'2',opt:'precise',relCount:1,profiles:[],fq:{},drops:[],printed:{},maxSizes:'4',rows:[blankRow()]};}
@@ -784,28 +784,36 @@ function frameBody(V,H,e){
   '<div class="sl" style="margin-top:10px">Horizontals</div><div data-jid="'+H.id+'">'+rowsOf(H)+'<button class="ghost" data-act="addRowF" data-fid="'+e.id+'">+ Add horizontal</button></div>':
   '<p class="note" style="margin:8px 0 0">Name the frame to add its verticals and horizontals.</p>';
 }
+var FOPEN={};
+function frameShut(e){return !FOPEN[e.id];}
+function frameHead(V,H,e){var nv=0,nh=0,k=fk(e.name);[[V,0],[H,1]].forEach(function(x){x[0].rows.forEach(function(r){if(fk(r.frame)===k&&k&&(r.len||'')!=='')if(x[1])nh++;else nv++;});});
+ return '<button class="pr" data-act="togFrame" data-fid="'+e.id+'" style="margin-top:10px;width:100%;text-align:left;border:2px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;background:var(--card);color:var(--ink);font:inherit"><span style="flex:1"><b style="font-size:17px">'+esc(e.name||'No frame name')+'</b><span class="note" style="display:block;margin:2px 0 0">'+nv+' vertical size'+(nv===1?'':'s')+' \u00b7 '+nh+' horizontal size'+(nh===1?'':'s')+'</span></span><b>x'+esc(e.q||'0')+'</b><span aria-hidden="true">\u25BE</span></button>';}
 function frameBlock(V,H,e){
  var k=fk(e.name),PP=proj(V.pj),col=PP&&PP.colors&&PP.colors[k]?PP.colors[k]:'';
  return '<div class="pr" style="margin-top:14px;border:2px solid var(--line);border-radius:12px;padding:12px"><div class="r1"><input class="grow" data-frn="'+e.id+'" enterkeyhint="next" placeholder="Frame name, e.g. CW1" aria-label="Frame name" value="'+esc(e.name||'')+'">'+
   '<input style="width:84px;flex:none" inputmode="numeric" enterkeyhint="next" data-frq="'+e.id+'" placeholder="Qty" aria-label="Frame quantity" value="'+esc(e.q||'')+'"><button class="x" tabindex="-1" data-act="delFrame" data-fid="'+e.id+'" aria-label="Delete frame">✕</button></div>'+
   '<div class="row" style="margin-top:6px"><input class="grow" enterkeyhint="next" data-fcf="'+e.id+'" placeholder="Color (optional)" aria-label="Frame color" value="'+esc(col)+'"></div>'+
+  '<button class="btn" data-act="togFrame" data-fid="'+e.id+'" style="margin-top:6px">\u25B4 Collapse this frame</button>'+
   '<div class="fw" data-frw="'+e.id+'">'+esc(e.warn||'')+'</div><div data-fa="'+e.id+'">'+frameBody(V,H,e)+'</div></div>';
 }
+function sumHTML(fl){return '<h3>Frames summary</h3>'+(fl.length?fl.map(function(e){return '<div class="r1" style="padding:3px 0"><span style="flex:1">'+esc(e.name||'No frame name')+'</span><b>x'+esc(e.q||'0')+'</b></div>';}).join('')+'<div class="note" style="margin:6px 0 0">'+fl.length+' frame'+(fl.length===1?'':'s')+' \u00b7 '+fl.reduce(function(a,e){return a+(parseInt(e.q)||0);},0)+' total</div>':'<div class="empty">No frames yet.</div>');}
+function sumRefresh(){var o=secOf(),el=document.getElementById('fsum');if(o&&el)el.innerHTML=sumHTML(frameList(o.v,o.h));}
 function sectionHTML(){
  var P=proj(D.pj),p=D.path,sys=p[0],sec=p[1],o=secEnsure(P.id,sys,sec),V=o.v,H=o.h,fl=frameList(V,H);
  function loose(L){var h='';L.rows.forEach(function(r,i){if(!String(r.frame||'').trim()&&(r.len||Object.keys(r.q||{}).some(function(x){return r.q[x];})))h+=rowHTML(L,r,i);});return h?'<div data-jid="'+L.id+'">'+h+'</div>':'';}
  var lv=loose(V),lh=loose(H);
  return '<div class="noprint"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
  '<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1><p class="sub">'+esc(SYS[sys]+' – '+SEC[sec])+'</p>'+
+ '<section class="card"><h3>Cut lists</h3><p class="note" style="margin:2px 0 8px">Pick how many of each frame to cut. Verticals and horizontals are separate lists and share drops.</p>'+
+ '<div class="row" style="gap:8px"><button class="btn grow" data-act="nav" data-k="cutv">Make vertical cut list</button><button class="btn grow" data-act="nav" data-k="cuth">Make horizontal cut list</button></div></section>'+
+ '<section class="card" id="fsum">'+sumHTML(fl)+'</section>'+
  '<section class="card" data-jid="'+V.id+'">'+profilesHTML(V,'Vertical profiles')+'</section>'+
  '<section class="card" data-jid="'+H.id+'">'+profilesHTML(H,'Horizontal profiles')+'</section>'+
  '<section class="card"><h3>Frames</h3><p class="note" style="margin:2px 0 8px">Add a frame, give it a name and a quantity, then add its verticals and horizontals. Lengths are in inches. Frame names are not case sensitive.</p>'+
- fl.map(function(e){return frameBlock(V,H,e);}).join('')+
+ fl.map(function(e){return frameShut(e)?frameHead(V,H,e):frameBlock(V,H,e);}).join('')+
  (fl.length?'':'<div class="empty">No frames yet.</div>')+
  '<button class="btn" data-act="addFrame" style="width:100%;margin-top:12px">+ Add frame</button></section>'+
  (lv||lh?'<section class="card"><h3>Sizes with no frame name</h3><p class="note" style="margin:2px 0 8px">Give each one a frame name to move it into that frame.</p>'+(lv?'<div class="sl">Verticals</div>'+lv:'')+(lh?'<div class="sl">Horizontals</div>'+lh:'')+'</section>':'')+
- '<section class="card"><h3>Cut lists</h3><p class="note" style="margin:2px 0 8px">Pick how many of each frame to cut. Verticals and horizontals are separate lists and share drops.</p>'+
- '<div class="row" style="gap:8px"><button class="btn grow" data-act="nav" data-k="cutv">Make vertical cut list</button><button class="btn grow" data-act="nav" data-k="cuth">Make horizontal cut list</button></div></section>'+
  '</div>';
 }
 function fqPanelHTML(J){
@@ -1528,7 +1536,8 @@ document.addEventListener('click',function(e){
  else if(a==='gsCopy'){var ta=document.getElementById('gsCode');ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}setSyncMsg(ok?'Script copied.':'Tap the script box, select all, and copy.');}
  else if(a==='pvback'){var wasRP=REPRINT;REPRINT=false;document.body.classList.remove('pv');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(wasRP){MK=false;D.cur=null;D.pj=null;D.path=[];D.view='all';draw();}else if(cur())results();window.scrollTo(0,0);}
  else if(a==='pdf'){savePDF();}
- else if(a==='addFrame'){var o2=secOf();if(o2){frameList(o2.v,o2.h);var ne={id:'f'+uid(),name:'',q:'1'};o2.v.fn.push(ne);draw();var ni=document.querySelector('[data-frn="'+ne.id+'"]');if(ni)ni.focus();}}
+ else if(a==='addFrame'){var o2=secOf();if(o2){frameList(o2.v,o2.h);var ne={id:'f'+uid(),name:'',q:'1'};o2.v.fn.push(ne);FOPEN={};FOPEN[ne.id]=true;draw();var ni=document.querySelector('[data-frn="'+ne.id+'"]');if(ni)ni.focus();}}
+ else if(a==='togFrame'){if(FOPEN[d.fid])delete FOPEN[d.fid];else FOPEN[d.fid]=true;draw();}
  else if(a==='delFrame'){var o3=secOf(),fe=o3&&(o3.v.fn||[]).filter(function(x){return x.id===d.fid;})[0];
   if(fe){var kk3=fk(fe.name),hr=!!kk3&&secLists(o3.v).some(function(L){return L.rows.some(function(r){return fk(r.frame)===kk3;});});
    if(!hr||b.dataset.armed){removeFrame(o3.v,fe);draw();}
