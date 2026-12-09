@@ -541,21 +541,21 @@ function slab(J){return J.sys?(J.sys==='sf'?'SF ':'CW ')+(J.sec==='door'?(J.ds==
 function dshort(J){return J.sec==='door'?'Doors':(J.dir==='h'?'Horiz':J.dir==='pp'?'Pressure plates':'Verticals');}
 function pkey(p){var a=String(p.pn||'').trim().toLowerCase();if(a)return 'pn:'+a;var n=String(p.name||'').trim().toLowerCase();return n?'d:'+n:null;}
 function rankOf(j){return(j.dir==='v'?0:j.dir==='h'?1:j.dir==='pp'?2:3)*100+(j.sys==='sf'?10:0)+(j.sec==='ext'?0:j.sec==='int'?1:(j.ds==='int'?3:2));}
-function colSet(J,p){var o={};J.rows.forEach(function(r){if(parse(r.len)>0&&(parseInt(r.q&&r.q[p.id])||0)>0)o[String(clrv(J,fkey(r))||'').trim().toLowerCase()]=1;});if(!Object.keys(o).length)o['']=1;return o;}
-function colOverlap(a,b){return Object.keys(a).some(function(k){return b[k];});}
-function barsHolder(J,p){var pk=pkey(p);if(!pk||pk.charAt(0)!=='p'||!J.pj)return {L:J,p:p};
- var ls=plist(J.pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b)||(a.id<b.id?-1:1);}),mine=colSet(J,p);
- for(var i=0;i<ls.length;i++){var L=ls[i];for(var k=0;k<L.profiles.length;k++){var q=L.profiles[k];if(pkey(q)===pk&&(parseInt(q.bars)||0)>0&&(q===p||colOverlap(mine,colSet(L,q))))return {L:L,p:q};}}
+function colSet(J,p){var o={};J.rows.forEach(function(r){if(parse(r.len)>0&&(parseInt(r.q&&r.q[p.id])||0)>0){var raw=String(clrv(J,fkey(r))||'').trim();if(!(raw.toLowerCase() in o))o[raw.toLowerCase()]=raw;}});if(!Object.keys(o).length)o['']='';return o;}
+function barsFor(p,c,cs){var n;if(c==='')n=parseInt(p.bars)||0;else{n=parseInt(p.barsC&&p.barsC[c])||0;if(!n&&Object.keys(cs).length===1)n=parseInt(p.bars)||0;}return n;}
+function barsRaw(p,c,cs){if(c==='')return p.bars||'';var v=p.barsC&&p.barsC[c];if(v!==undefined&&v!=='')return v;return Object.keys(cs).length===1?(p.bars||''):'';}
+function barsSet(p,c,cs,v){if(c===''){p.bars=v;return;}p.barsC=p.barsC||{};p.barsC[c]=v;if(Object.keys(cs).length===1)p.bars=v;}
+function barsHolder(J,p,c){var pk=pkey(p),cs=colSet(J,p);if(!pk||pk.charAt(0)!=='p'||!J.pj)return {L:J,p:p};
+ var ls=plist(J.pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b)||(a.id<b.id?-1:1);});
+ for(var i=0;i<ls.length;i++){var L=ls[i];for(var k=0;k<L.profiles.length;k++){var q=L.profiles[k];if(pkey(q)!==pk)continue;var qc=colSet(L,q);if(q===p||(c in qc)){if(barsFor(q,c,qc)>0)return {L:L,p:q};}}}
  return {L:J,p:p};}
 function projPlans(J){
  if(!J.pj)return null;if(PC&&PC.pj===J.pj)return PC.out;
  var lists=plist(J.pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b)||(a.id<b.id?-1:1);}),S={},out={},BU={};
  lists.forEach(function(L){out[L.id]={};L.profiles.forEach(function(p){var pk=pkey(p),ex=pk?(S[pk]||[]).map(function(e){return Object.assign({},e);}):[];
-  var bk=pk&&pk.charAt(0)==='p'?pk:null,lim,bp=null,cs=bk?colSet(L,p):null;
-  if(bk){BU[bk]=BU[bk]||[];BU[bk].forEach(function(x){if(!bp&&colOverlap(cs,x.cols))bp=x;});
-   if(!bp&&(parseInt(p.bars)||0)>0){bp={tot:parseInt(p.bars),cols:cs,used:{}};BU[bk].push(bp);}
-   if(bp){var u=0;Object.keys(cs).forEach(function(c){u+=bp.used[c]||0;});lim=Math.max(0,bp.tot-u);}}
-  var pl=planWith(L,p.id,true,ex,lim);out[L.id][p.id]=pl;if(bp)Object.keys(pl.byColor||{}).forEach(function(c){bp.used[c]=(bp.used[c]||0)+pl.byColor[c];});if(pk)S[pk]=pl.endPool;});});
+  var bk=pk&&pk.charAt(0)==='p'?pk:null,limC={},cs=colSet(L,p),pls={};
+  if(bk)Object.keys(cs).forEach(function(c){var key=bk+'|'+c,bp=BU[key];if(!bp){var t=barsFor(p,c,cs);if(t>0)bp=BU[key]={tot:t,used:0};}if(bp){pls[c]=bp;limC[c]=Math.max(0,bp.tot-bp.used);}});
+  var pl=planWith(L,p.id,true,ex,limC);out[L.id][p.id]=pl;Object.keys(pls).forEach(function(c){pls[c].used+=(pl.byColor&&pl.byColor[c])||0;});if(pk)S[pk]=pl.endPool;});});
  var byRef={};
  lists.forEach(function(L){L.profiles.forEach(function(p){out[L.id][p.id].drops.forEach(function(d){byRef[L.id+'|'+p.id+'|'+d.ref]=d;});});});
  lists.forEach(function(L){L.profiles.forEach(function(p){out[L.id][p.id].drops.forEach(function(d){
@@ -567,7 +567,7 @@ function projPlans(J){
 function plan(J,pid){var o=projPlans(J);if(o&&o[J.id]&&o[J.id][pid])return o[J.id][pid];return planWith(J,pid,true,[]);}
 function planWith(J,pid,classic,extra,lim){
  var PF=J.profiles.filter(function(p){return p.id===pid;})[0],st=num(PF&&PF.stock,288),kerf=num(J.saw==='single'?J.kS:J.kD),cap=st-num(J.tL)-num(J.tR),md=num(J.minDrop,12),ml0=num(J.minLeft,2),big=J.opt==='big';
- var barsLim=lim!==undefined?lim:(parseInt(PF&&PF.bars)>0?parseInt(PF.bars):Infinity),ovr=!!OVR[J.id+'|'+pid];
+ var ovr=!!OVR[J.id+'|'+pid],pcs=PF?colSet(J,PF):{'':''},shortLim=Infinity,shortClr='',anyLim=Infinity;
  var N=J.relCount||1,list=[],n;
  var cn={};J.rows.forEach(function(r){var f=String(r.frame||'').trim();if(f&&cn[fkey(r)]===undefined)cn[fkey(r)]=f;});
  function cnt(r,k){return parseInt(fqv(J,fkey(r),k))||0;}
@@ -589,7 +589,7 @@ function planWith(J,pid,classic,extra,lim){
   cols.forEach(function(c){
    var items=byC[c],pool=pools[c]||[];
    items.sort(function(a,b){return b.len-a.len||natcmp(a.frame,b.frame);});
-   var remBars=isFinite(barsLim)?Math.max(0,barsLim-totalNew):Infinity;
+   var barsLim=lim?(lim[c]!==undefined?lim[c]:Infinity):(PF&&barsFor(PF,c,pcs)>0?barsFor(PF,c,pcs):Infinity),remBars=isFinite(barsLim)?Math.max(0,barsLim-(byColor[c]||0)):Infinity;if(isFinite(barsLim)&&barsLim<anyLim)anyLim=barsLim;
    function run(ml){return packRelease(items,pool,{cap:cap,ml:ml,md:md,big:big,maxNew:remBars,classic:classic,dmax:99});}
    var res=run(ml0),relax=null,over=null;
    if(res.un.length&&isFinite(barsLim)&&ml0>0){
@@ -597,6 +597,7 @@ function planWith(J,pid,classic,extra,lim){
     for(i=0;i<lv.length;i++){var r2=run(lv[i]);if(!r2.un.length){relax={need:lv[i],res:r2};break;}}
     if(relax&&ovr){res=relax.res;over=relax.need;}
    }
+   if(res.un.length&&isFinite(barsLim)&&!(relax&&over!==null)){shortLim=barsLim;shortClr=Object.keys(pcs).length>1||c?(cdisp[c]||pcs[c]||''):'';}
    if(res.un.length){if(relax&&!over)relaxNeed.push(relax.need);else if(!relax&&isFinite(barsLim))relaxMiss=true;}
    if(over!==null)overMax=overMax===null?over:Math.max(overMax,over);
    errsAll=errsAll.concat(res.un.map(function(u){var e=Object.assign({},u.it);e.why=u.why;return e;}));
@@ -610,11 +611,11 @@ function planWith(J,pid,classic,extra,lim){
    shown.forEach(function(b){if(b.rem>=md){var ref='g'+pid+'_'+rl+'_'+(gi++);var d={ref:ref,pid:pid,len:b.rem,from:rl,usedRel:null,src:slab(J),color:c,cname:cdisp[c]||''};b.leftRef=ref;dl.push(d);dmap[ref]=d;np.push({len:b.rem,ref:ref});}});
    pools[c]=np;shownAll=shownAll.concat(shown);
   });
-  out.push({rel:rl,bins:shownAll,newTubes:ntAll,errs:errsAll,md:md,relax:(relaxNeed.length&&!relaxMiss)?{need:Math.max.apply(null,relaxNeed)}:null,over:overMax,smallest:smallest,barsLim:barsLim});});
+  out.push({rel:rl,bins:shownAll,newTubes:ntAll,errs:errsAll,md:md,relax:(relaxNeed.length&&!relaxMiss)?{need:Math.max.apply(null,relaxNeed)}:null,over:overMax,smallest:smallest,barsLim:isFinite(shortLim)?shortLim:anyLim,barsClr:shortClr});});
  var poolSum=0,ep=[];
  Object.keys(pools).forEach(function(c){pools[c].forEach(function(p){poolSum+=p.len;var d=dmap[p.ref]||{};ep.push({len:p.len,ref:p.ref,color:c,cname:cdisp[c]||'',src:d.src||slab(J),origin:d.origin||{lid:J.id,pid:pid,ref:p.ref}});});});
  var bought=totalNew*st;
- return{rels:out,totalNew:totalNew,waste:bought?Math.max(0,(bought-used-poolSum)/bought*100):0,st:st,big:big,kerf:kerf,drops:dl,pid:pid,barsLim:barsLim,endPool:ep,byColor:byColor};
+ return{rels:out,totalNew:totalNew,waste:bought?Math.max(0,(bought-used-poolSum)/bought*100):0,st:st,big:big,kerf:kerf,drops:dl,pid:pid,barsLim:isFinite(anyLim)?anyLim:Infinity,endPool:ep,byColor:byColor};
 }
 
 /* ---------- views ---------- */
@@ -697,10 +698,14 @@ function settingsHTML(J){
  '<div class="grid g3"><div><label>Single kerf</label><input data-s="kS" value="'+esc(J.kS)+'"></div><div><label>Double kerf</label><input data-s="kD" value="'+esc(J.kD)+'"></div>'+
  '<div><label>Left end trim</label><input data-s="tL" aria-label="Left trim" value="'+esc(J.tL)+'"></div></div>'+(num(J.tR)!==0?'<div class="grid" style="margin-top:8px"><div><label>Right end trim (old value, set to 0 to remove)</label><input data-s="tR" aria-label="Right trim" value="'+esc(J.tR)+'"></div></div>':'');
 }
+function barsRows(J,p){var cs=colSet(J,p),ks=Object.keys(cs),h='';
+ ks.forEach(function(c){var bh=barsHolder(J,p,c),own=bh.p===p,lab=c?cs[c]:'';
+  h+='<div class="row" style="margin-top:6px"><input class="grow" inputmode="numeric" enterkeyhint="next" data-pb="'+p.id+'" data-pbc="'+esc(c)+'" placeholder="Bars on hand'+(c?' ('+esc(lab)+')':' (optional)')+'" aria-label="Bars on hand'+(c?' '+esc(lab):'')+'" value="'+esc(barsRaw(bh.p,c,colSet(bh.L,bh.p)))+'"'+(own?'':' disabled')+'></div>'+(own?'':'<div class="note" style="margin:4px 0 0">Shared with '+esc(dshort(bh.L))+' (same part number and color). Change it there.</div>');});
+ return h;}
 function profilesHTML(J,ttl){
  return '<h3>'+(ttl||'Profiles')+'</h3><p class="note" style="margin:2px 0 8px">The tube types'+(ttl?' for these '+ttl.toLowerCase().replace(' profiles','')+'s':' in this job')+', each with a part number and/or a description (one is enough) and its own bar length (usually 288). Drops match on part number first; a description only matches when there is no part number.</p>'+
- J.profiles.map(function(p,i){var bh=barsHolder(J,p);return '<div class="pr" style="margin-bottom:8px;padding-bottom:8px"><div class="row" style="margin-bottom:6px"><input style="width:120px;flex:none" enterkeyhint="next" data-pnum="'+p.id+'" placeholder="Part number" aria-label="Part number" value="'+esc(p.pn||'')+'"><input class="grow" enterkeyhint="next" data-pn="'+p.id+'" placeholder="Description" aria-label="Description" value="'+esc(p.name)+'"><button class="x" tabindex="-1" data-act="delProf" data-id="'+p.id+'" aria-label="Delete profile">✕</button></div>'+
-  '<div class="row"><input style="width:120px;flex:none" inputmode="decimal" enterkeyhint="next" data-ps="'+p.id+'" placeholder="Bar length" aria-label="Bar length in inches" value="'+esc(p.stock||'')+'"><input class="grow" inputmode="numeric" enterkeyhint="next" data-pb="'+p.id+'" placeholder="Bars on hand (optional)" aria-label="Total bars on hand (optional)" value="'+esc(bh.p.bars||'')+'"'+(bh.p===p?'':' disabled')+'></div>'+(bh.p===p?'':'<div class="note" style="margin:4px 0 0">Shared with '+esc(dshort(bh.L))+' (same part number and color). Change it there.</div>')+'</div>';}).join('')+
+ J.profiles.map(function(p,i){return '<div class="pr" style="margin-bottom:8px;padding-bottom:8px"><div class="row" style="margin-bottom:6px"><input style="width:120px;flex:none" enterkeyhint="next" data-pnum="'+p.id+'" placeholder="Part number" aria-label="Part number" value="'+esc(p.pn||'')+'"><input class="grow" enterkeyhint="next" data-pn="'+p.id+'" placeholder="Description" aria-label="Description" value="'+esc(p.name)+'"><button class="x" tabindex="-1" data-act="delProf" data-id="'+p.id+'" aria-label="Delete profile">✕</button></div>'+
+  '<div class="row"><input style="width:120px;flex:none" inputmode="decimal" enterkeyhint="next" data-ps="'+p.id+'" placeholder="Bar length" aria-label="Bar length in inches" value="'+esc(p.stock||'')+'"></div>'+barsRows(J,p)+'</div>';}).join('')+
  '<div class="note" data-pdw="'+J.id+'" style="color:var(--bad);margin:0 0 6px">'+esc(dupPN(J))+'</div>'+
  '<button class="ghost" data-act="addProf">+ Add profile</button>';
 }
@@ -891,7 +896,7 @@ function results(){
    if(r.over!==null&&r.over!==undefined)html+='<div class="warn2">Override is on for this list. Smallest leftover: '+fmt(r.smallest)+'. <button class="sm" data-act="ovrOff" data-pid="'+pl.pid+'">Turn off</button></div>';
    var eb=r.errs.filter(function(e){return e.why==='bars';}),el=r.errs.filter(function(e){return e.why!=='bars';});
    function nm(a){return a.map(function(e){return clab(e)+(e.frame?' '+esc(e.frame):'');}).join(', ');}
-   if(eb.length)html+='<div class="warn2"><b>Not enough bars.</b> You have '+r.barsLim+'. Cannot cut: '+nm(eb)+'.'+(r.relax?'<br>It fits if the minimum leftover can go down to '+fmt(r.relax.need)+'.<br><button class="sm" data-act="ovrOn" data-pid="'+pl.pid+'">Allow smaller leftover for this list</button>':'<br>It does not fit even with no minimum leftover.')+'</div>';
+   if(eb.length)html+='<div class="warn2"><b>Not enough bars'+(r.barsClr?' ('+esc(r.barsClr)+')':'')+'.</b> You have '+r.barsLim+'. Cannot cut: '+nm(eb)+'.'+(r.relax?'<br>It fits if the minimum leftover can go down to '+fmt(r.relax.need)+'.<br><button class="sm" data-act="ovrOn" data-pid="'+pl.pid+'">Allow smaller leftover for this list</button>':'<br>It does not fit even with no minimum leftover.')+'</div>';
    if(el.length)html+='<div class="warn2"><b>Longer than the bar once trim is counted:</b> '+nm(el)+'.</div>';
    var n=0;
    html+=r.bins.map(function(b){if(!b.drop)n++;return binHTML(b,n,r.md,pl.st);}).join('')||'<div class="empty">Nothing to cut.</div>';
@@ -1051,14 +1056,13 @@ function finishHist(P,e){var J=D.jobs.filter(function(x){return x.id===e.lid;})[
  if(J){J.pq=J.pq||{};J.out=J.out||[];
   if(e.redo){var ri=J.out.map(function(x){return x.id;}).indexOf(e.redo);if(ri>=0)e.rmRec=J.out.splice(ri,1)[0];}
   Object.keys(e.it||{}).forEach(function(k){var q=e.it[k];if(mf[k]){var rec={id:uid(),key:k,q:q,items:mf[k]};J.out.push(rec);e.outIds.push(rec.id);}else{J.pq[k]=String((parseInt(pqv(J,k))||0)+q);e.cnt[k]=q;}});}
- e.bu=[];if(J&&e.tb)Object.keys(e.tb).forEach(function(pid){var p=J.profiles.filter(function(x){return x.id===pid;})[0];if(!p)return;var hb=barsHolder(J,p),h=hb.p,have=parseInt(h.bars)||0,t=e.tb[pid],hc=colSet(hb.L,h),n0=0;
-  if(typeof t==='number')n0=t;else Object.keys(t).forEach(function(c){if(h===p||hc[c])n0+=t[c];});
-  if(have>0&&n0>0){var n=Math.min(have,n0);h.bars=String(have-n);e.bu.push({lid:hb.L.id,pid:h.id,n:n});}});
+ e.bu=[];if(J&&e.tb)Object.keys(e.tb).forEach(function(pid){var p=J.profiles.filter(function(x){return x.id===pid;})[0];if(!p)return;var t=e.tb[pid];if(typeof t==='number')t={'':t};
+  Object.keys(t).forEach(function(c){var hb=barsHolder(J,p,c),h=hb.p,hcs=colSet(hb.L,h),have=barsFor(h,c,hcs);if(have>0&&t[c]>0){var n=Math.min(have,t[c]);barsSet(h,c,hcs,String(have-n));e.bu.push({lid:hb.L.id,pid:h.id,c:c,n:n});}});});
  e.st='done';e.dt=Date.now();}
 function reverseHist(e){var J=D.jobs.filter(function(x){return x.id===e.lid;})[0];if(!J)return;
  J.pq=J.pq||{};var c=e.cnt||(e.st===undefined?e.it:null)||{};
  Object.keys(c).forEach(function(k){J.pq[k]=String(Math.max(0,(parseInt(pqv(J,k))||0)-c[k]));});
-(e.bu||[]).forEach(function(b){var L=D.jobs.filter(function(x){return x.id===b.lid;})[0],p=L&&L.profiles.filter(function(x){return x.id===b.pid;})[0];if(p)p.bars=String((parseInt(p.bars)||0)+b.n);});e.bu=[];
+(e.bu||[]).forEach(function(b){var L=D.jobs.filter(function(x){return x.id===b.lid;})[0],p=L&&L.profiles.filter(function(x){return x.id===b.pid;})[0];if(p){var cs2=colSet(L,p);barsSet(p,b.c||'',cs2,String(barsFor(p,b.c||'',cs2)+b.n));}});e.bu=[];
  if(e.outIds&&J.out)J.out=J.out.filter(function(x){return e.outIds.indexOf(x.id)<0;});}
 function markPrinted(J,plans){recordPrint(J);
  var all={},changed=[];
@@ -1124,7 +1128,7 @@ function warnLines(rr){
  if(rr.over!==null&&rr.over!==undefined)o.push('Minimum leftover overridden for this list. Smallest leftover: '+fmt(rr.smallest)+'.');
  var bars=rr.errs.filter(function(e){return e.why==='bars';}),lng=rr.errs.filter(function(e){return e.why!=='bars';});
  function nm(a){return a.map(function(e){return clab(e)+(e.frame?' '+e.frame:'');}).join(', ');}
- if(bars.length)o.push('Not enough bars: only '+rr.barsLim+' on hand. Cannot cut: '+nm(bars)+'.'+(rr.relax?' Fits if the minimum leftover is lowered to '+fmt(rr.relax.need)+'.':''));
+ if(bars.length)o.push('Not enough bars'+(rr.barsClr?' ('+rr.barsClr+')':'')+': only '+rr.barsLim+' on hand. Cannot cut: '+nm(bars)+'.'+(rr.relax?' Fits if the minimum leftover is lowered to '+fmt(rr.relax.need)+'.':''));
  if(lng.length)o.push('Longer than the bar once trim is counted: '+nm(lng)+'.');
  return o;
 }
@@ -1485,7 +1489,7 @@ document.addEventListener('input',function(e){
  var t=e.target,J=jobFor(t),d=t.dataset;if(d.frn!==undefined||d.frq!==undefined||d.fcf!==undefined){frameEvent(t,d,false);return;}if(d.pjn){var P0=proj(D.pj);if(P0){P0.name=t.value;save();}return;}if(d.hf!==undefined){var q=t.value.trim().toLowerCase();[].forEach.call(document.querySelectorAll('.hrow'),function(r){r.style.display=!q||r.dataset.txt.indexOf(q)>=0?'':'none';});return;}if(!J)return;
  if(d.jn){J.name=t.value;results();save();}
  else if(d.ps){J.profiles.forEach(function(p){if(p.id===d.ps)p.stock=t.value;});results();save();}
- else if(d.pb){J.profiles.forEach(function(p){if(p.id===d.pb)p.bars=t.value;});results();save();}
+ else if(d.pb){J.profiles.forEach(function(p){if(p.id===d.pb)barsSet(p,d.pbc||'',colSet(J,p),t.value);});results();save();}
  else if(d.mr!==undefined){var rm=J.rows[+d.mr];if(!rm)return;rm.m=rm.m||{};rm.m.v2=1;rm.m[d.ms]=rm.m[d.ms]||{};rm.m[d.ms][d.mf]=t.value;var pv=document.querySelector('[data-mprev="'+d.mr+'"]');if(pv)pv.innerHTML=mprevHTML(rm);results();save();}
  else if(d.s){J[d.s]=t.value;if(d.s==='dd0'||d.s==='dd1'){var kk=d.s.slice(2),vv=ddOne(J,kk);[].forEach.call(document.querySelectorAll('[data-ddw="'+kk+'"]'),function(w){w.style.display=vv?'flex':'none';var tx=w.querySelector('[data-ddt]');if(tx)tx.textContent='-'+ddLab(J,kk);});}results();save();}
  else if(d.pnum){J.profiles.forEach(function(p,i){if(p.id===d.pnum){p.pn=t.value;var ls=document.querySelectorAll('[data-lbl="'+p.id+'"]');for(var x=0;x<ls.length;x++)ls[x].textContent=pname(p,i);}});var dw=document.querySelector('[data-pdw="'+J.id+'"]');if(dw)dw.textContent=dupPN(J);results();save();}
