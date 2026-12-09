@@ -796,7 +796,7 @@ function frameBlock(V,H,e){
   '<button class="btn" data-act="togFrame" data-fid="'+e.id+'" style="margin-top:6px">\u25B4 Collapse this frame</button>'+
   '<div class="fw" data-frw="'+e.id+'">'+esc(e.warn||'')+'</div><div data-fa="'+e.id+'">'+frameBody(V,H,e)+'</div></div>';
 }
-function sumHTML(fl){return '<h3>Frames summary</h3>'+(fl.length?fl.map(function(e){return '<div class="r1" style="padding:3px 0"><span style="flex:1">'+esc(e.name||'No frame name')+'</span><b>x'+esc(e.q||'0')+'</b></div>';}).join('')+'<div class="note" style="margin:6px 0 0">'+fl.length+' frame'+(fl.length===1?'':'s')+' \u00b7 '+fl.reduce(function(a,e){return a+(parseInt(e.q)||0);},0)+' total</div>':'<div class="empty">No frames yet.</div>');}
+function sumHTML(fl){return '<h3 style="margin-bottom:8px">Frames summary</h3>'+(fl.length?fl.map(function(e){var c=(proj(D.pj)||{}).colors,cc=c&&c[fk(e.name)];return '<div class="pr"><div class="r1"><b style="flex:1;font:700 17px \'Barlow Semi Condensed\',Barlow,sans-serif">'+esc(e.name||'No frame name')+(cc?' \u00b7 '+esc(cc):'')+'</b><span class="note" style="margin:0">'+esc(e.q||'0')+' total</span></div></div>';}).join('')+'<div class="note" style="margin:8px 0 0">'+fl.length+' frame'+(fl.length===1?'':'s')+' \u00b7 '+fl.reduce(function(a,e){return a+(parseInt(e.q)||0);},0)+' total</div>':'<div class="empty">No frames yet.</div>');}
 function sumRefresh(){var o=secOf(),el=document.getElementById('fsum');if(o&&el)el.innerHTML=sumHTML(frameList(o.v,o.h));}
 function sectionHTML(){
  var P=proj(D.pj),p=D.path,sys=p[0],sec=p[1],o=secEnsure(P.id,sys,sec),V=o.v,H=o.h,fl=frameList(V,H);
