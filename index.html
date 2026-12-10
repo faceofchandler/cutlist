@@ -503,7 +503,8 @@ function packRelease(items,pool,cfg){
   n++;var k={};k[it.k]=1;bins.push({cap:cfg.stock,rem:Math.max(0,cfg.stock-it.c),drop:false,cuts:[it],keys:k,ig:true});});
  var c2={};for(var q in cfg)c2[q]=cfg[q];c2.maxNew=cfg.maxNew-n;
  var S=packRelease0(rest,pool,c2);
- S.bins=S.bins.filter(function(b){return b.drop;}).concat(bins,S.bins.filter(function(b){return!b.drop;}));S.un=S.un.concat(un);S.newCount=(S.newCount||0)+n;return S;
+ function mx(b){return b.cuts.reduce(function(m,c){return Math.max(m,c.len);},0);}
+ var all=S.bins.slice();bins.forEach(function(g){var i=0;while(i<all.length&&(all[i].drop||mx(all[i])>=mx(g)-1e-9))i++;all.splice(i,0,g);});S.bins=all;S.un=S.un.concat(un);S.newCount=(S.newCount||0)+n;return S;
 }
 function packRelease0(items,pool,cfg){
  var ml=cfg.ml,dmax=cfg.big?cfg.dmax:99,budget=3e7;
