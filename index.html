@@ -806,7 +806,7 @@ function ppMatch(J,r0,nm0){var nm=String(nm0||(r0&&r0.frame)||'').trim();
  var nmC=String((vs[0]||hs[0]).frame||nm).trim();
  [[vs,false],[hs,true]].forEach(function(g){g[0].forEach(function(src){
   var row={id:uid(),frame:nmC,len:src.len,note:'',q:{}};if(src.m&&(src.m.L||src.m.R))row.m=JSON.parse(JSON.stringify(src.m));
-  if(g[1]){if(dd[0])row.d0=true;if(dd[1])row.d1=true;}
+  if(g[1]&&dd[0])row.d0=true;
   if(one){var vals=Object.keys(src.q||{}).map(function(p){return parseInt(src.q[p])||0;}).filter(function(n){return n>0;});
    if(vals.length&&vals.every(function(n){return n===vals[0];}))row.q[J.profiles[0].id]=String(vals[0]);
    else{row.q[J.profiles[0].id]='1';if(vals.length)notes.push(src.len+': the frame has different piece counts per profile ('+vals.join(', ')+'). Set to 1, check it.');}}
