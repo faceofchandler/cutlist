@@ -42,6 +42,7 @@ button{font:inherit;cursor:pointer}
 .btn{border:0;background:var(--acc);color:var(--accfg);border-radius:6px;padding:10px 14px;font-weight:600;min-height:44px}
 .btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
 .sld{position:relative;height:44px;border-radius:22px;background:color-mix(in srgb,var(--bad) 18%,transparent);border:1px solid var(--bad);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;margin-top:8px}
+.sld.ok{background:color-mix(in srgb,var(--acc) 18%,transparent);border-color:var(--acc)}.sld.ok span{color:var(--acc)}.sld.ok .sth{background:var(--acc)}
 .sld span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--bad);pointer-events:none;padding-left:36px}
 .sld .sth{position:absolute;left:3px;top:3px;width:36px;height:36px;border-radius:50%;background:var(--bad);touch-action:none;cursor:grab;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:800}
 .sld .sth:after{content:'\203A';font-size:26px;line-height:1}
@@ -794,7 +795,7 @@ function mitHTML(J,r,ri){
 function ddOne(J,k){return String(J['dd'+k]||'').trim().replace(/^[-\u2212\u2013]\s*/,'');}
 var DDW='Both deductions are ticked on this size. Both will be taken off. Untick one if that is not what you want.';
 function ddLab(J,k){var v=ddOne(J,k),n=v?parse(v):NaN;return n>0?fmt(n).replace(/"$/,''):v;}
-function rowDed(J,r){var d=0,lab='';['0','1'].forEach(function(k){var v=ddOne(J,k),n=v?parse(v):NaN;if(r&&r['d'+k]&&n>0){d+=n;lab+=' HZ-'+ddLab(J,k);}});return{d:d,lab:lab};}
+function rowDed(J,r){var d=0,lab='';['0','1'].forEach(function(k){var v=ddOne(J,k),n=v?parse(v):NaN;if(r&&r['d'+k]&&n>0){d+=n;lab+=' -'+ddLab(J,k);}});return{d:d,lab:lab};}
 function clab(c){return c.lab||fmt(c.len);}
 function ppMatch(J,r0,nm0){var nm=String(nm0||(r0&&r0.frame)||'').trim();
  if(!nm){J.ppNote='Type the frame name in the Frame box first, then tap Match.';return;}
@@ -804,14 +805,15 @@ function ppMatch(J,r0,nm0){var nm=String(nm0||(r0&&r0.frame)||'').trim();
  if(!vs.length&&!hs.length){J.ppNote='No sizes found for frame "'+nm+'" in the curtain wall frames.';return;}
  var nmC=String((vs[0]||hs[0]).frame||nm).trim();
  [[vs,false],[hs,true]].forEach(function(g){g[0].forEach(function(src){
-  var row={id:uid(),frame:nmC,len:src.len,note:'',q:{}};
+  var row={id:uid(),frame:nmC,len:src.len,note:'',q:{}};if(src.m&&(src.m.L||src.m.R))row.m=JSON.parse(JSON.stringify(src.m));
   if(g[1]){if(dd[0])row.d0=true;if(dd[1])row.d1=true;}
   if(one){var vals=Object.keys(src.q||{}).map(function(p){return parseInt(src.q[p])||0;}).filter(function(n){return n>0;});
    if(vals.length&&vals.every(function(n){return n===vals[0];}))row.q[J.profiles[0].id]=String(vals[0]);
    else{row.q[J.profiles[0].id]='1';if(vals.length)notes.push(src.len+': the frame has different piece counts per profile ('+vals.join(', ')+'). Set to 1, check it.');}}
   out.push(row);});});
  var keep=J.rows.filter(function(r){return r!==r0;}),idx=r0?J.rows.indexOf(r0):J.rows.length,exist={};
- keep.forEach(function(r){exist[String(r.frame||'').trim().toLowerCase()+'|'+parse(r.len)+'|'+(r.d0?1:0)+(r.d1?1:0)]=1;});
+ keep.forEach(function(r){exist[String(r.frame||'').trim().toLowerCase()+'|'+parse(r.len)+'|'+(r.d0?1:0)+(r.d1?1:0)]=r;});
+ out.forEach(function(o){var e0=exist[k+'|'+parse(o.len)+'|'+(o.d0?1:0)+(o.d1?1:0)];if(e0&&e0!==true&&o.m&&!(e0.m&&(e0.m.L||e0.m.R)))e0.m=JSON.parse(JSON.stringify(o.m));});
  var add=out.filter(function(r){return !exist[k+'|'+parse(r.len)+'|'+(r.d0?1:0)+(r.d1?1:0)];});
  var blank=!!r0&&!String(r0.len||'').trim()&&!Object.keys(r0.q||{}).some(function(p){return r0.q[p];});
  var before=J.rows.slice(0,idx),after=J.rows.slice(idx+(blank?1:0));
@@ -1670,7 +1672,7 @@ document.addEventListener('click',function(e){
   if(fe){var kk3=fk(fe.name),hr=!!kk3&&secLists(o3.v).some(function(L){return L.rows.some(function(r){return fk(r.frame)===kk3;});});
    if(!hr||b.dataset.armed){removeFrame(o3.v,fe);draw();}
    else{slideArm(b,'Slide to delete this frame');}}}
- else if(a==='ppMatch'){if(isPP(J)){ppMatch(J,d.fn?null:J.rows[+d.r],d.fn||'');save();draw();}}
+ else if(a==='ppMatch'){if(isPP(J)){if(!b.dataset.armed){slideArm(b,'Slide to match curtain wall sizes');var sl2=(b.closest('.card,.pr')||b.parentElement).querySelectorAll('.sld'),sx=sl2[sl2.length-1];if(sx)sx.classList.add('ok');return;}ppMatch(J,d.fn?null:J.rows[+d.r],d.fn||'');save();draw();}}
  else if(a==='ppNoteX'){if(J){J.ppNote='';save();draw();}}
  else if(a==='addRow'){J.rows.push(blankRow());draw();var ls=document.querySelectorAll('[data-f="frame"]');if(ls.length)ls[ls.length-1].focus();}
  else if(!J)return;
