@@ -574,19 +574,21 @@ function dshort(J){return J.sec==='door'?'Doors':(J.dir==='h'?'Horiz':J.dir==='p
 function pkey(p){var a=String(p.pn||'').trim().toLowerCase();if(a)return 'pn:'+a;var n=String(p.name||'').trim().toLowerCase();return n?'d:'+n:null;}
 function rankOf(j){return(j.dir==='v'?0:j.dir==='h'?1:j.dir==='pp'?2:3)*100+(j.sys==='sf'?10:0)+(j.sec==='ext'?0:j.sec==='int'?1:(j.ds==='int'?3:2));}
 function colSet(J,p){var o={};J.rows.forEach(function(r){if(parse(r.len)>0&&(parseInt(r.q&&r.q[p.id])||0)>0){var raw=String(clrv(J,fkey(r))||'').trim();if(!(raw.toLowerCase() in o))o[raw.toLowerCase()]=raw;}});if(!Object.keys(o).length)o['']='';return o;}
-function barsFor(p,c,cs){var n;if(c==='')n=parseInt(p.bars)||0;else{n=parseInt(p.barsC&&p.barsC[c])||0;if(!n&&Object.keys(cs).length===1)n=parseInt(p.bars)||0;}return n;}
-function barsRaw(p,c,cs){if(c==='')return p.bars||'';var v=p.barsC&&p.barsC[c];if(v!==undefined&&v!=='')return v;return Object.keys(cs).length===1?(p.bars||''):'';}
-function barsSet(p,c,cs,v){if(c===''){p.bars=v;return;}p.barsC=p.barsC||{};p.barsC[c]=v;if(Object.keys(cs).length===1)p.bars=v;}
+function barsFor(p,c,cs){var n;if(c==='')n=parseInt(p.bars)||0;else{n=parseInt(p.barsC&&p.barsC[c])||0;if(!n&&Object.keys(cs).length===1&&(c in cs))n=parseInt(p.bars)||0;}return n;}
+function barsRaw(p,c,cs){if(c==='')return p.bars||'';var v=p.barsC&&p.barsC[c];if(v!==undefined&&v!=='')return v;return (Object.keys(cs).length===1&&(c in cs))?(p.bars||''):'';}
+function barsSet(p,c,cs,v){if(c===''){p.bars=v;return;}p.barsC=p.barsC||{};p.barsC[c]=v;if(Object.keys(cs).length===1&&(c in cs))p.bars=v;}
+function hasCol(q,c){return(q.colors||[]).some(function(x){return String(x).trim().toLowerCase()===c;});}
+function sameColors(J,p){var pk=pkey(p),o=[];if(!pk||pk.charAt(0)!=='p'||!J.pj)return o;plist(J.pj).forEach(function(L){L.profiles.forEach(function(q){if(q!==p&&pkey(q)===pk)(q.colors||[]).forEach(function(c){o.push(c);});});});return o;}
 function barsHolder(J,p,c){var pk=pkey(p),cs=colSet(J,p);if(!pk||pk.charAt(0)!=='p'||!J.pj)return {L:J,p:p};
  var ls=plist(J.pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b)||(a.id<b.id?-1:1);});
- for(var i=0;i<ls.length;i++){var L=ls[i];for(var k=0;k<L.profiles.length;k++){var q=L.profiles[k];if(pkey(q)!==pk)continue;var qc=colSet(L,q);if(q===p||(c in qc)){if(barsFor(q,c,qc)>0)return {L:L,p:q};}}}
+ for(var i=0;i<ls.length;i++){var L=ls[i];for(var k=0;k<L.profiles.length;k++){var q=L.profiles[k];if(pkey(q)!==pk)continue;var qc=colSet(L,q);if(q===p||(c in qc)||hasCol(q,c)){if(barsFor(q,c,qc)>0)return {L:L,p:q};}}}
  return {L:J,p:p};}
 function projPlans(J){
  if(!J.pj)return null;if(PC&&PC.pj===J.pj)return PC.out;
  var lists=plist(J.pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b)||(a.id<b.id?-1:1);}),S={},out={},BU={};
  lists.forEach(function(L){out[L.id]={};L.profiles.forEach(function(p){var pk=pkey(p),ex=pk?(S[pk]||[]).map(function(e){return Object.assign({},e);}):[];
   var bk=pk&&pk.charAt(0)==='p'?pk:null,limC={},cs=colSet(L,p),pls={};
-  if(bk)Object.keys(cs).forEach(function(c){var key=bk+'|'+c,bp=BU[key];if(!bp){var t=barsFor(p,c,cs);if(t>0)bp=BU[key]={tot:t,used:0};}if(bp){pls[c]=bp;limC[c]=Math.max(0,bp.tot-bp.used);}});
+  if(bk)Object.keys(cs).forEach(function(c){var key=bk+'|'+c,bp=BU[key];if(!bp){var hh=barsHolder(L,p,c),t=barsFor(hh.p,c,colSet(hh.L,hh.p));if(t>0)bp=BU[key]={tot:t,used:0};}if(bp){pls[c]=bp;limC[c]=Math.max(0,bp.tot-bp.used);}});
   var pl=planWith(L,p.id,true,ex,limC);out[L.id][p.id]=pl;Object.keys(pls).forEach(function(c){pls[c].used+=(pl.byColor&&pl.byColor[c])||0;});if(pk)S[pk]=pl.endPool;});});
  var byRef={};
  lists.forEach(function(L){L.profiles.forEach(function(p){out[L.id][p.id].drops.forEach(function(d){byRef[L.id+'|'+p.id+'|'+d.ref]=d;});});});
@@ -739,21 +741,25 @@ function settingsHTML(J){
  '<div><label>Left end trim</label><input data-s="tL" aria-label="Left trim" value="'+esc(J.tL)+'"></div></div>'+(num(J.tR)!==0?'<div class="grid" style="margin-top:8px"><div><label>Right end trim (old value, set to 0 to remove)</label><input data-s="tR" aria-label="Right trim" value="'+esc(J.tR)+'"></div></div>':'');
 }
 function barsRows(J,p){var cs=colSet(J,p),ks=Object.keys(cs),h='';
+ var pcl=(p.colors||[]).concat(sameColors(J,p));if(pcl.length){var o2={},k2=[];ks.forEach(function(k){if(k!==''||Object.keys(cs).length>1){o2[k]=cs[k];k2.push(k);}});pcl.forEach(function(c){var k=String(c).trim().toLowerCase();if(k&&!(k in o2)){o2[k]=String(c).trim();k2.push(k);}});cs=o2;ks=k2;}
+ var pcs=cs;
  ks.forEach(function(c){var bh=barsHolder(J,p,c),own=bh.p===p,lab=c?cs[c]:'';
   h+='<div class="row" style="margin-top:6px"><input class="grow" inputmode="numeric" enterkeyhint="next" data-pb="'+p.id+'" data-pbc="'+esc(c)+'" placeholder="Bars on hand'+(c?' ('+esc(lab)+')':' (optional)')+'" aria-label="Bars on hand'+(c?' '+esc(lab):'')+'" value="'+esc(barsRaw(bh.p,c,colSet(bh.L,bh.p)))+'"'+(own?'':' disabled')+'></div>'+(own?'':'<div class="note" style="margin:4px 0 0">Shared with '+esc(dshort(bh.L))+' (same part number and color). Change it there.</div>');});
  return h;}
-function colorList(P){var o=[],seen={};function add(c){c=String(c||'').trim();var k=c.toLowerCase();if(c&&!seen[k]){seen[k]=1;o.push(c);}}
+function colorList(P,lists){var o=[],seen={};function add(c){c=String(c||'').trim();var k=c.toLowerCase();if(c&&!seen[k]){seen[k]=1;o.push(c);}}
+ (lists||[]).forEach(function(L){L.profiles.forEach(function(p){(p.colors||[]).forEach(add);});});
  if(P){(P.clist||[]).forEach(add);Object.keys(P.colors||{}).forEach(function(k){add(P.colors[k]);});}return o;}
-function colorsBox(J){var P=J.pj&&proj(J.pj);if(!P)return '';var L=P.clist||[];
- return '<div class="pr" style="margin:10px 0 8px;padding-bottom:8px"><b>Colors</b><p class="note" style="margin:2px 0 8px">Add the colors you use here. They show up as a drop down when you make a frame.</p>'+
-  (L.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+L.map(function(c,i){return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px">'+esc(c)+'<button class="x" tabindex="-1" data-act="delColor" data-ci="'+i+'" aria-label="Remove color '+esc(c)+'">\u2715</button></span>';}).join('')+'</div>':'')+
-  '<div class="row"><input class="grow" enterkeyhint="done" data-newcol="1" placeholder="New color, e.g. Clear anodized" aria-label="New color"><button class="btn" data-act="addColor" style="flex:none">Add color</button></div></div>';}
+function profColors(J,p){var o=[],seen={};function add(c){c=String(c||'').trim();var k=c.toLowerCase();if(c&&!seen[k]){seen[k]=1;o.push(c);}}
+ (p.colors||[]).forEach(add);var cs=colSet(J,p);Object.keys(cs).forEach(function(k){add(cs[k]);});return o;}
+function pcolHTML(p){var L=p.colors||[];
+ return (L.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+L.map(function(c,i){return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px">'+esc(c)+'<button class="x" tabindex="-1" data-act="delPC" data-id="'+p.id+'" data-ci="'+i+'" aria-label="Remove color '+esc(c)+'">\u2715</button></span>';}).join('')+'</div>':'')+
+  '<div class="row" style="margin-top:6px"><input class="grow" enterkeyhint="done" data-newpc="'+p.id+'" placeholder="Add a color for this profile (optional)" aria-label="Add color"><button class="btn" data-act="addPC" data-id="'+p.id+'" style="flex:none">Add color</button></div>';}
 function profilesHTML(J,ttl){
  return '<h3>'+(ttl||'Profiles')+'</h3><p class="note" style="margin:2px 0 8px">The tube types'+(ttl?' for these '+ttl.toLowerCase().replace(' profiles','')+'s':' in this job')+', each with a part number and/or a description (one is enough) and its own bar length (usually 288). Drops match on part number first; a description only matches when there is no part number.</p>'+
  J.profiles.map(function(p,i){return '<div class="pr" style="margin-bottom:8px;padding-bottom:8px"><div class="row" style="margin-bottom:6px"><input style="width:120px;flex:none" enterkeyhint="next" data-pnum="'+p.id+'" placeholder="Part number" aria-label="Part number" value="'+esc(p.pn||'')+'"><input class="grow" enterkeyhint="next" data-pn="'+p.id+'" placeholder="Description" aria-label="Description" value="'+esc(p.name)+'"><button class="x" tabindex="-1" data-act="delProf" data-id="'+p.id+'" aria-label="Delete profile">✕</button></div>'+
-  '<div class="row"><input style="width:120px;flex:none" inputmode="decimal" enterkeyhint="next" data-ps="'+p.id+'" placeholder="Bar length" aria-label="Bar length in inches" value="'+esc(p.stock||'')+'"></div>'+barsRows(J,p)+'</div>';}).join('')+
+  '<div class="row"><input style="width:120px;flex:none" inputmode="decimal" enterkeyhint="next" data-ps="'+p.id+'" placeholder="Bar length" aria-label="Bar length in inches" value="'+esc(p.stock||'')+'"></div>'+pcolHTML(p)+barsRows(J,p)+'</div>';}).join('')+
  '<div class="note" data-pdw="'+J.id+'" style="color:var(--bad);margin:0 0 6px">'+esc(dupPN(J))+'</div>'+
- '<button class="ghost" data-act="addProf">+ Add profile</button>'+((!ttl||ttl==='Vertical profiles')?colorsBox(J):'');
+ '<button class="ghost" data-act="addProf">+ Add profile</button>';
 }
 function releasesHTML(J){
  return '<h3>Releases</h3><p class="note" style="margin:2px 0 8px">How many releases this job has. Frames per release are set in the section below the sizes.</p>'+
@@ -880,7 +886,7 @@ function frameBlock(V,H,e){
  var k=fk(e.name),PP=proj(V.pj),col=PP&&PP.colors&&PP.colors[k]?PP.colors[k]:'';
  return '<div class="pr" style="margin-top:14px;border:2px solid var(--line);border-radius:12px;padding:12px"><div class="r1"><input class="grow" data-frn="'+e.id+'" enterkeyhint="next" placeholder="Frame name, e.g. CW1" aria-label="Frame name" value="'+esc(e.name||'')+'">'+
   '<input style="width:84px;flex:none" inputmode="numeric" enterkeyhint="next" data-frq="'+e.id+'" placeholder="Qty" aria-label="Frame quantity" value="'+esc(e.q||'')+'"><button class="x" tabindex="-1" data-act="delFrame" data-fid="'+e.id+'" aria-label="Delete frame">✕</button></div>'+
-  '<div class="row" style="margin-top:6px"><select class="grow" data-fcf="'+e.id+'" aria-label="Frame color"><option value="">Color (none)</option>'+colorList(PP).map(function(c){return '<option value="'+esc(c)+'"'+(c.toLowerCase()===String(col).trim().toLowerCase()?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select></div>'+
+  '<div class="row" style="margin-top:6px"><select class="grow" data-fcf="'+e.id+'" aria-label="Frame color"><option value="">Color (none)</option>'+colorList(PP,[V,H]).map(function(c){return '<option value="'+esc(c)+'"'+(c.toLowerCase()===String(col).trim().toLowerCase()?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select></div>'+
   '<button class="btn" data-act="togFrame" data-fid="'+e.id+'" style="margin-top:6px">\u25B4 Collapse this frame</button>'+
   '<div class="fw" data-frw="'+e.id+'">'+esc(e.warn||'')+'</div><div data-fa="'+e.id+'">'+frameBody(V,H,e)+'</div></div>';
 }
@@ -1673,8 +1679,8 @@ document.addEventListener('click',function(e){
  else if(a==='ovrOff'){delete OVR[J.id+'|'+d.pid];results();}
  else if(a==='saw'){J.saw=d.v;draw();}
  else if(a==='opt'){J.opt=d.v;draw();}
- else if(a==='addColor'){var PC0=proj(J.pj),ci=b.parentNode.querySelector('[data-newcol]'),cv0=ci?ci.value.trim():'';if(PC0&&cv0){PC0.clist=PC0.clist||[];if(!colorList(PC0).some(function(c){return c.toLowerCase()===cv0.toLowerCase();}))PC0.clist.push(cv0);save();draw();var n2=document.querySelector('[data-newcol]');if(n2)n2.focus();}}
- else if(a==='delColor'){var PD=proj(J.pj);if(PD&&PD.clist){PD.clist.splice(+d.ci,1);save();draw();}}
+ else if(a==='addPC'){var pp=J.profiles.filter(function(x){return x.id===d.id;})[0],ci=b.parentNode.querySelector('[data-newpc]'),cv0=ci?ci.value.trim():'';if(pp&&cv0){pp.colors=pp.colors||[];if(!pp.colors.some(function(c){return String(c).toLowerCase()===cv0.toLowerCase();}))pp.colors.push(cv0);save();draw();var n2=document.querySelector('[data-newpc="'+d.id+'"]');if(n2)n2.focus();}}
+ else if(a==='delPC'){var pd=J.profiles.filter(function(x){return x.id===d.id;})[0];if(pd&&pd.colors){pd.colors.splice(+d.ci,1);save();draw();}}
  else if(a==='addProf'){J.profiles.push({id:uid(),name:'',stock:'288'});draw();var pw=document.querySelector('[data-jid="'+J.id+'"]')||document,ins=pw.querySelectorAll('[data-pnum]');if(ins.length)ins[ins.length-1].focus();}
  else if(a==='delProf'){if(J.rows.some(function(r){return r.q&&parseInt(r.q[d.id])>0;})&&!b.dataset.armed){slideArm(b,'Slide to delete this profile');return;}J.profiles=J.profiles.filter(function(p){return p.id!==d.id;});J.rows.forEach(function(r){if(r.q)delete r.q[d.id];});draw();}
  else if(a==='mkList'){MK=true;var cw=document.getElementById('cutWrap');if(cw){cw.style.display='block';var cs2=document.getElementById('cutSec');if(cs2)cs2.innerHTML=cutHTML(J);cw.scrollIntoView({behavior:'smooth',block:'start'});}}
