@@ -430,8 +430,8 @@ function mgeo(mi,vert){
  function nn(v){return String(Math.round(v*100)/100);}
  function ix(a,b,y0,y1,y){return a+(b-a)*(y-y0)/(y1-y0);}
  var hasX=!!(mi.L.x||mi.R.x),hasY=!!(mi.L.y||mi.R.y),both=hasX&&hasY,H=both?12:15,ty=2;
- function cl(e){return 'corner '+nn(e.ax)+'\u00b0';}
- function sl(e){return 'slope '+nn(e.ay)+'\u00b0';}
+ function cl(e){return 'corner '+nn(e.dx!==undefined?e.dx:e.ax)+'\u00b0';}
+ function sl(e){return 'slope '+nn(e.dy!==undefined?e.dy:e.ay)+'\u00b0';}
  function view(isPlan,y0,txt){
   var aL=isPlan?mi.L.x:mi.L.y,aR=isPlan?mi.R.x:mi.R.y,sL=isPlan?mi.L.xs==='s':mi.L.ys==='t',sR=isPlan?mi.R.xs==='s':mi.R.ys==='t';
   var oL=off(aL,H),oR=off(aR,H),y1=y0+H;
@@ -484,9 +484,10 @@ function exHTML(L,vert){
 }
 function mkOf(r,pid){
  var m=r.m;if(!m||(m.off&&m.off[pid]))return null;
- function ang(v){var t=String(v==null?'':v).trim();if(t==='')return 90;var n=num(t,90);if(!n)return 90;var sg=n<0?-1:1;return sg*Math.min(90,Math.max(5,Math.abs(n)));}
+ function ang(v){var t=String(v==null?'':v).trim();if(t==='')return 90;var n=num(t,90);if(!n)return 90;if(n>90)n=n-180;else if(n<-90)n=n+180;if(!n)return 90;var sg=n<0?-1:1;return sg*Math.min(90,Math.max(5,Math.abs(n)));}
  var es=['L','R'].map(function(sd){var o=m[sd]||{},ax=ang(o.x),ay=ang(o.y);
-  return{x:90-Math.abs(ax),y:90-Math.abs(ay),ax:ax,ay:ay,xs:ax<0?'b':'s',ys:ay<0?'t':'b'};});
+  function dsp(v){var t=String(v==null?'':v).trim();return t===''?undefined:num(t,90);}
+  return{x:90-Math.abs(ax),y:90-Math.abs(ay),ax:ax,ay:ay,dx:dsp(o.x),dy:dsp(o.y),xs:ax<0?'b':'s',ys:ay<0?'t':'b'};});
  if(!es[0].x&&!es[0].y&&!es[1].x&&!es[1].y)return null;
  var key=es.map(function(e){return e.ax+'/'+e.ay;}).join('|');
  var rad=Math.PI/180,f=es.map(function(e){var tx=Math.tan(e.x*rad),ty=Math.tan(e.y*rad);return Math.sqrt(1+tx*tx+ty*ty);});
@@ -761,7 +762,7 @@ function mitHTML(J,r,ri){
   '<div style="margin-top:6px"><label>Slope angle</label><input inputmode="decimal" enterkeyhint="next" data-mr="'+ri+'" data-ms="'+sd+'" data-mf="y" placeholder="90" value="'+esc(o.y||'')+'"></div></div>';}
  var offs=J.profiles.length>1?'<div class="sl" style="margin-top:8px">Miters apply to</div><div class="row" style="flex-wrap:wrap;gap:6px 14px">'+J.profiles.map(function(p,pi){var off=m.off&&m.off[p.id];
   return '<label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" style="width:20px;height:20px;min-height:0;flex:none" data-moff="'+p.id+'" data-r="'+ri+'"'+(off?'':' checked')+'>'+esc(pname(p,pi))+'</label>';}).join('')+'</div>':'';
- return '<details class="mit"'+(has?' open':'')+'><summary>Miters (optional)'+(has?' · set':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+end('L',J.dir==='v'?'Top end':'Left end')+end('R',J.dir==='v'?'Bottom end':'Right end')+'</div><div class="note" style="margin:4px 0 0">90 = square. Type 45 or -45 to miter; the sign sets which way the long point goes.</div><div class="mprev" data-mprev="'+ri+'" style="margin-top:8px">'+mprevHTML(r,J.dir==='v')+'</div>'+offs+'</details>';
+ return '<details class="mit"'+(has?' open':'')+'><summary>Miters (optional)'+(has?' · set':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+end('L',J.dir==='v'?'Top end':'Left end')+end('R',J.dir==='v'?'Bottom end':'Right end')+'</div><div class="note" style="margin:4px 0 0">90 = square. Type 45 or -45 to miter; the sign sets which way the long point goes. An angle over 90, like 132, leans the other way (same as -48).</div><div class="mprev" data-mprev="'+ri+'" style="margin-top:8px">'+mprevHTML(r,J.dir==='v')+'</div>'+offs+'</details>';
 }
 function ddOne(J,k){return String(J['dd'+k]||'').trim().replace(/^[-\u2212\u2013]\s*/,'');}
 var DDW='Both deductions are ticked on this size. Both will be taken off. Untick one if that is not what you want.';
