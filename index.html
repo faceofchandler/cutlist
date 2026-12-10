@@ -732,6 +732,7 @@ function rowHTML(J,r,ri,hf){
  return '<div class="pr"><div class="r1">'+(hf?'':'<input data-r="'+ri+'" data-f="frame" enterkeyhint="next" placeholder="Frame (optional)" aria-label="Frame" value="'+esc(r.frame||'')+'">')+
  '<input class="len'+bad+'"'+(hf?' style="flex:1;width:auto"':'')+' data-r="'+ri+'" data-f="len" inputmode="decimal" enterkeyhint="next" placeholder="Length, e.g. 50.5" aria-label="Length in inches" value="'+esc(r.len)+'">'+
  '<button class="x" tabindex="-1" data-act="delRow" data-r="'+ri+'" aria-label="Delete size">✕</button></div>'+
+ (J.dir==='pp'&&!hf&&!String(r.len||'').trim()?'<button class="btn" data-act="ppMatch" data-r="'+ri+'" style="margin-top:6px;width:100%">Match curtain wall sizes for this frame</button>':'')+
  '<input data-r="'+ri+'" data-f="note" enterkeyhint="next" placeholder="Note (optional, prints bold)" aria-label="Note" style="margin-top:6px" value="'+esc(r.note||'')+'">'+
  '<div class="sl">Pieces per frame</div><div class="qs">'+J.profiles.map(function(p,pi){
   return '<div><label data-lbl="'+p.id+'">'+esc(pname(p,pi))+'</label><input inputmode="numeric" enterkeyhint="next" data-r="'+ri+'" data-q="'+p.id+'" placeholder="0" aria-label="'+esc(pname(p,pi))+' pieces per frame" value="'+esc((r.q&&r.q[p.id])||'')+'"></div>';}).join('')+'</div>'+
@@ -755,9 +756,35 @@ var DDW='Both deductions are ticked on this size. Both will be taken off. Untick
 function ddLab(J,k){var v=ddOne(J,k),n=v?parse(v):NaN;return n>0?fmt(n).replace(/"$/,''):v;}
 function rowDed(J,r){var d=0,lab='';['0','1'].forEach(function(k){var v=ddOne(J,k),n=v?parse(v):NaN;if(r&&r['d'+k]&&n>0){d+=n;lab+=' HZ-'+ddLab(J,k);}});return{d:d,lab:lab};}
 function clab(c){return c.lab||fmt(c.len);}
+function ppMatch(J,r0,nm0){var nm=String(nm0||(r0&&r0.frame)||'').trim();
+ if(!nm){J.ppNote='Type the frame name in the Frame box first, then tap Match.';return;}
+ var k=nm.toLowerCase(),V=findList(J.pj,J.sys,J.sec,'v'),H=findList(J.pj,J.sys,J.sec,'h'),out=[],notes=[],dd=[0,1].map(function(i){return parse(ddOne(J,String(i)))>0;}),one=J.profiles.length===1;
+ function pick(L,isH){return L?L.rows.filter(function(r){return String(r.frame||'').trim().toLowerCase()===k&&parse(r.len)>0;}):[];}
+ var vs=pick(V,false),hs=pick(H,true);
+ if(!vs.length&&!hs.length){J.ppNote='No sizes found for frame "'+nm+'" in the curtain wall frames.';return;}
+ var nmC=String((vs[0]||hs[0]).frame||nm).trim();
+ [[vs,false],[hs,true]].forEach(function(g){g[0].forEach(function(src){
+  var row={id:uid(),frame:nmC,len:src.len,note:'',q:{}};
+  if(g[1]){if(dd[0])row.d0=true;if(dd[1])row.d1=true;}
+  if(one){var vals=Object.keys(src.q||{}).map(function(p){return parseInt(src.q[p])||0;}).filter(function(n){return n>0;});
+   if(vals.length&&vals.every(function(n){return n===vals[0];}))row.q[J.profiles[0].id]=String(vals[0]);
+   else{row.q[J.profiles[0].id]='1';if(vals.length)notes.push(src.len+': the frame has different piece counts per profile ('+vals.join(', ')+'). Set to 1, check it.');}}
+  out.push(row);});});
+ var keep=J.rows.filter(function(r){return r!==r0;}),idx=r0?J.rows.indexOf(r0):J.rows.length,exist={};
+ keep.forEach(function(r){exist[String(r.frame||'').trim().toLowerCase()+'|'+parse(r.len)+'|'+(r.d0?1:0)+(r.d1?1:0)]=1;});
+ var add=out.filter(function(r){return !exist[k+'|'+parse(r.len)+'|'+(r.d0?1:0)+(r.d1?1:0)];});
+ var blank=!!r0&&!String(r0.len||'').trim()&&!Object.keys(r0.q||{}).some(function(p){return r0.q[p];});
+ var before=J.rows.slice(0,idx),after=J.rows.slice(idx+(blank?1:0));
+ J.rows=before.concat(blank||!r0?[]:[r0]).concat(add).concat(after);
+ if(!J.rows.length)J.rows.push(blankRow());
+ var key=fkey({frame:nmC,id:''}),pt=parseInt(ftv(J,key))||0,vt=V?parseInt(ftv(V,key))||0:0;
+ if(J.ft&&J.ft[key]!==undefined&&vt&&pt!==vt)notes.push('Frame quantity here ('+pt+') is different from the curtain wall frame quantity ('+vt+').');
+ if(!one)notes.push('This list has '+J.profiles.length+' profiles, so the piece counts are left blank for you to fill in.');
+ if(hs.length&&!dd[0]&&!dd[1])notes.push('No deduction values are entered above, so no deductions were ticked on the horizontals.');
+ J.ppNote=notes.length?nmC+': '+notes.join(' '):'';}
 function ppDedHTML(J){if(J.dir!=='pp')return '';
  function f(k,ph){return '<div><label>Deduct</label><div class="row" style="gap:6px;flex-wrap:nowrap"><b style="font:700 24px Barlow,sans-serif">\u2212</b><input data-s="'+k+'" inputmode="decimal" enterkeyhint="next" placeholder="'+ph+'" aria-label="Deduction" value="'+esc(J[k]||'')+'"></div></div>';}
- return '<section class="card"><h3>Deductions</h3><p class="note" style="margin:2px 0 8px">Optional. Under a size, tick a value to have that size cut shorter by it. The print still shows the size you typed, for example "37 -1/4", so the cutter pulls that much off and writes the 37 on the piece. Leave a box empty to skip it.</p><div class="grid">'+f('dd0','e.g. 1/8')+f('dd1','e.g. 1/4')+'</div></section>';}
+ return (J.ppNote?'<section class="card warn2" style="border-color:var(--bad)"><b>Check this</b><p style="margin:4px 0 6px">'+esc(J.ppNote)+'</p><button class="btn" data-act="ppNoteX">Dismiss</button></section>':'')+'<section class="card"><h3>Deductions</h3><p class="note" style="margin:2px 0 8px">Optional. Under a size, tick a value to have that size cut shorter by it. The print still shows the size you typed, for example "37 -1/4", so the cutter pulls that much off and writes the 37 on the piece. Leave a box empty to skip it.</p><div class="grid">'+f('dd0','e.g. 1/8')+f('dd1','e.g. 1/4')+'</div></section>';}
 function sizesHTML(J){
  var V=vertsOf(J),head='<h3>Sizes</h3>';
  if(!J.profiles.length)return head+'<p class="note" style="margin:2px 0 8px">Lengths are in inches. Enter a size once, with how many pieces of each profile one frame needs. Frame totals go in the section below.</p><div class="empty">Add your profiles above first.</div>';
@@ -770,7 +797,7 @@ function sizesHTML(J){
    names.forEach(function(n){var k=n.toLowerCase(),vt=V.ft&&V.ft[k]!==undefined?V.ft[k]:'1',inV=V.rows.some(function(r){return String(r.frame||'').trim().toLowerCase()===k;});
     h+='<div style="border-top:1px solid var(--line,#d5dde4);margin-top:10px;padding-top:6px"><div class="row"><b class="grow" style="font:700 19px \'Barlow Semi Condensed\',Barlow,sans-serif">'+esc(n)+'</b>'+(inV?'<span class="note" style="margin:0">'+esc(vt)+' on Verts</span>':'')+'</div>';
     J.rows.forEach(function(r,i){if(String(r.frame||'').trim().toLowerCase()===k){used[i]=1;h+=rowHTML(J,r,i);}});
-    h+='<button class="ghost" data-act="addRowF" data-fn="'+esc(n)+'">+ Add size to '+esc(n)+'</button></div>';});
+    h+=(J.dir==='pp'?'<button class="btn" data-act="ppMatch" data-fn="'+esc(n)+'" style="width:100%;margin-top:8px">Match curtain wall sizes for '+esc(n)+'</button>':'')+'<button class="ghost" data-act="addRowF" data-fn="'+esc(n)+'">+ Add size to '+esc(n)+'</button></div>';});
    var other=J.rows.map(function(r,i){return i;}).filter(function(i){var r=J.rows[i];return !used[i]&&(String(r.frame||'').trim()===''&&(r.len||Object.keys(r.q||{}).some(function(p){return r.q[p];})));});
    h+='<div style="border-top:1px solid var(--line,#d5dde4);margin-top:10px;padding-top:6px"><b style="font:700 19px \'Barlow Semi Condensed\',Barlow,sans-serif">Other sizes</b>'+other.map(function(i){return rowHTML(J,J.rows[i],i);}).join('')+'<button class="ghost" data-act="addRowF" data-fn="">+ Add size with no frame</button></div>';
    return h;
@@ -1595,6 +1622,8 @@ document.addEventListener('click',function(e){
   if(fe){var kk3=fk(fe.name),hr=!!kk3&&secLists(o3.v).some(function(L){return L.rows.some(function(r){return fk(r.frame)===kk3;});});
    if(!hr||b.dataset.armed){removeFrame(o3.v,fe);draw();}
    else{slideArm(b,'Slide to delete this frame');}}}
+ else if(a==='ppMatch'){if(J&&J.dir==='pp'){ppMatch(J,d.fn?null:J.rows[+d.r],d.fn||'');save();draw();}}
+ else if(a==='ppNoteX'){if(J){J.ppNote='';save();draw();}}
  else if(a==='addRow'){J.rows.push(blankRow());draw();var ls=document.querySelectorAll('[data-f="frame"]');if(ls.length)ls[ls.length-1].focus();}
  else if(!J)return;
  else if(a==='mflip'){var rf=J.rows[+d.r];if(rf){rf.m=rf.m||{};rf.m[d.ms]=rf.m[d.ms]||{};rf.m[d.ms][d.mf]=d.v;var sb=b.parentNode.querySelectorAll('button');for(var bi=0;bi<sb.length;bi++)sb[bi].classList.toggle('on',sb[bi]===b);results();save();}}
