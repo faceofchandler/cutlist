@@ -259,7 +259,7 @@ D.jobs.forEach(migrate);
 var lastStr={};
 function jstr(j){var c=Object.assign({},j);delete c.t;return JSON.stringify(c);}
 D.jobs.forEach(function(j){lastStr[j.id]=jstr(j);if(!j.t)j.t=Date.now();});
-var SYS={cw:'Curtain wall',sf:'Storefront'},SEC={ext:'Exterior',int:'Interior',door:'Door parts'},DIR={v:'Verticals',h:'Horizontals',pp:'Pressure plate'};
+var SYS={cw:'Curtain wall',sf:'Storefront'},SEC={ext:'Exterior',int:'Interior',door:'Door parts'},DIR={v:'Verticals',h:'Horizontals',pp:'Pressure plate',cov:'Covers'};
 function adopt(){var ch=false;D.jobs.slice().forEach(function(j){if(j.kind==='proj'||j.pj)return;var pid='P'+j.id;
  if(!D.jobs.some(function(x){return x.id===pid;})&&!D.dels[pid])D.jobs.push({id:pid,kind:'proj',name:j.name||'',rows:[],t:Date.now()});
  j.pj=pid;j.sys='cw';j.sec='ext';j.dir='v';ch=true;});return ch;}
@@ -351,7 +351,8 @@ function openLeaf(){MK=false;var p=D.path,pj=D.pj,cp=p.length===4,dir=cp?(p[3]==
 function cur(){for(var i=0;i<D.jobs.length;i++)if(D.jobs[i].id===D.cur)return D.jobs[i];return null;}
 function blankRow(){return{id:uid(),frame:'',len:'',note:'',q:{}};}
 function fkey(r){var f=String(r.frame||'').trim().toLowerCase();return f||('\u0001'+r.id);}
-function vertsOf(J){return J&&(J.dir==='h'||J.dir==='pp')&&J.sec!=='door'&&J.pj?findList(J.pj,J.sys,J.sec,'v'):null;}
+function isPP(J){return !!J&&(J.dir==='pp'||J.dir==='cov');}
+function vertsOf(J){return J&&(J.dir==='h'||isPP(J))&&J.sec!=='door'&&J.pj?findList(J.pj,J.sys,J.sec,'v'):null;}
 function clrv(J,key){var p=J.pj&&proj(J.pj);return p&&p.colors&&p.colors[key]?p.colors[key]:'';}
 function ftv(J,key){var V=vertsOf(J);if(J.dir==='h'&&V&&key.charAt(0)!=='\u0001')return V.ft&&V.ft[key]!==undefined?V.ft[key]:'1';if(J.ft&&J.ft[key]!==undefined)return J.ft[key];return V?ftv(V,key):'1';}
 function fqv(J,key,k){var o=J.fq&&J.fq[key];if(o&&o[k]!==undefined)return o[k];return k===1?(isSec(J)?'0':ftv(J,key)):'';}
@@ -394,10 +395,10 @@ function projFrameTotal(pj){var t=0;plist(pj).forEach(function(J){
  if(J.dir==='v'&&isSec(J)){(J.fn||[]).forEach(function(e){if(fk(e.name))t+=parseInt(e.q)||0;});}
  else if(J.sec==='door')t+=listFrameTotal(J);});return t;}
 function projFrameTotalSec(pj,sys,sec){var t=0;plist(pj).forEach(function(J){if(J.sys!==sys)return;if(J.dir==='v'&&isSec(J)&&J.sec===sec){(J.fn||[]).forEach(function(e){if(fk(e.name))t+=parseInt(e.q)||0;});}else if(J.sec==='door'&&(J.ds||'ext')===sec)t+=listFrameTotal(J);});return t;}
-function projStats(pj){var o={v:[0,0,0],h:[0,0,0],pp:[0,0,0]};plist(pj).forEach(function(J){if(J.sec==='door'||!o[J.dir])return;
+function projStats(pj){var o={v:[0,0,0],h:[0,0,0],pp:[0,0,0],cov:[0,0,0]};plist(pj).forEach(function(J){if(J.sec==='door'||!o[J.dir])return;
  frameGroups(J).forEach(function(g){o[J.dir][0]+=parseInt(pqv(J,g.key))||0;o[J.dir][1]+=parseInt(ftv(J,g.key))||0;o[J.dir][2]+=ipv(J,g.key);});});return o;}
 function statsLine(pj){var o=projStats(pj),a=[];
- [['v','Verticals'],['h','Horizontals'],['pp','Pressure plates']].forEach(function(x){if(o[x[0]][1]>0)a.push(x[1]+' '+o[x[0]][0]+' of '+o[x[0]][1]+' completed'+(o[x[0]][2]?' \u00b7 '+o[x[0]][2]+' in process':''));});
+ [['v','Verticals'],['h','Horizontals'],['pp','Pressure plates'],['cov','Covers']].forEach(function(x){if(o[x[0]][1]>0)a.push(x[1]+' '+o[x[0]][0]+' of '+o[x[0]][1]+' completed'+(o[x[0]][2]?' \u00b7 '+o[x[0]][2]+' in process':''));});
  return a.join(' · ');}
 
 function secOf(){var P=proj(D.pj),p=D.path||[];return P&&p.length>=2?secEnsure(P.id,p[0],p[1]):null;}
@@ -569,10 +570,10 @@ function packRelease0(items,pool,cfg){
  return best;
 }
 var PC=null;
-function slab(J){return J.sys?(J.sys==='sf'?'SF ':'CW ')+(J.sec==='door'?(J.ds==='int'?'Int ':'Ext ')+'door parts':(J.sec==='ext'?'Ext ':'Int ')+(J.dir==='h'?'horiz':J.dir==='pp'?'pressure plate':'verticals')):'';}
-function dshort(J){return J.sec==='door'?'Doors':(J.dir==='h'?'Horiz':J.dir==='pp'?'Pressure plates':'Verticals');}
+function slab(J){return J.sys?(J.sys==='sf'?'SF ':'CW ')+(J.sec==='door'?(J.ds==='int'?'Int ':'Ext ')+'door parts':(J.sec==='ext'?'Ext ':'Int ')+(J.dir==='h'?'horiz':J.dir==='pp'?'pressure plate':J.dir==='cov'?'covers':'verticals')):'';}
+function dshort(J){return J.sec==='door'?'Doors':(J.dir==='h'?'Horiz':J.dir==='pp'?'Pressure plates':J.dir==='cov'?'Covers':'Verticals');}
 function pkey(p){var a=String(p.pn||'').trim().toLowerCase();if(a)return 'pn:'+a;var n=String(p.name||'').trim().toLowerCase();return n?'d:'+n:null;}
-function rankOf(j){return(j.dir==='v'?0:j.dir==='h'?1:j.dir==='pp'?2:3)*100+(j.sys==='sf'?10:0)+(j.sec==='ext'?0:j.sec==='int'?1:(j.ds==='int'?3:2));}
+function rankOf(j){return(j.dir==='v'?0:j.dir==='h'?1:j.dir==='pp'?2:j.dir==='cov'?2.5:3)*100+(j.sys==='sf'?10:0)+(j.sec==='ext'?0:j.sec==='int'?1:(j.ds==='int'?3:2));}
 function colSet(J,p){var o={};J.rows.forEach(function(r){if(parse(r.len)>0&&(parseInt(r.q&&r.q[p.id])||0)>0){var raw=String(clrv(J,fkey(r))||'').trim();if(!(raw.toLowerCase() in o))o[raw.toLowerCase()]=raw;}});if(!Object.keys(o).length)o['']='';return o;}
 function barsFor(p,c,cs){var n;if(c==='')n=parseInt(p.bars)||0;else{n=parseInt(p.barsC&&p.barsC[c])||0;if(!n&&Object.keys(cs).length===1&&(c in cs))n=parseInt(p.bars)||0;}return n;}
 function barsRaw(p,c,cs){if(c==='')return p.bars||'';var v=p.barsC&&p.barsC[c];if(v!==undefined&&v!=='')return v;return (Object.keys(cs).length===1&&(c in cs))?(p.bars||''):'';}
@@ -709,7 +710,7 @@ function projHTML(){
  var P=proj(D.pj),p=D.path||[],opts,title;
  if(p.length===0){opts=[['cw',SYS.cw],['sf',SYS.sf]];title='Choose a system';}
  else if(p.length===1){opts=[['ext',SEC.ext],['int',SEC.int]];title=SYS[p[0]];}
- else{opts=[['frames','Frames'],['door','Door parts']].concat(p[0]==='cw'?[['pp','Pressure plates']]:[]);title=SYS[p[0]]+' \u2013 '+SEC[p[1]];}
+ else{opts=[['frames','Frames'],['door','Door parts']].concat(p[0]==='cw'?[['pp','Pressure plates'],['cov','Covers']]:[]);title=SYS[p[0]]+' \u2013 '+SEC[p[1]];}
  return '<div class="noprint"><button class="back" data-act="up">\u2190 '+esc(backLabel())+'</button>'+
  (p.length===0?'<input class="title" data-pjn="1" placeholder="Job name" aria-label="Job name" value="'+esc(P.name)+'">':'<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1>')+
  '<p class="sub">'+esc(title)+'</p><div class="jobs">'+opts.map(function(o){var pre=p.concat([o[0]]);
@@ -771,12 +772,12 @@ function rowHTML(J,r,ri,hf){
  return '<div class="pr"><div class="r1">'+(hf?'':'<input data-r="'+ri+'" data-f="frame" enterkeyhint="next" placeholder="Frame (optional)" aria-label="Frame" value="'+esc(r.frame||'')+'">')+
  '<input class="len'+bad+'"'+(hf?' style="flex:1;width:auto"':'')+' data-r="'+ri+'" data-f="len" inputmode="decimal" enterkeyhint="next" placeholder="Length, e.g. 50.5" aria-label="Length in inches" value="'+esc(r.len)+'">'+
  '<button class="x" tabindex="-1" data-act="delRow" data-r="'+ri+'" aria-label="Delete size">✕</button></div>'+
- (J.dir==='pp'&&!hf&&!String(r.len||'').trim()?'<button class="btn" data-act="ppMatch" data-r="'+ri+'" style="margin-top:6px;width:100%">Match curtain wall sizes for this frame</button>':'')+
+ (isPP(J)&&!hf&&!String(r.len||'').trim()?'<button class="btn" data-act="ppMatch" data-r="'+ri+'" style="margin-top:6px;width:100%">Match curtain wall sizes for this frame</button>':'')+
  '<input data-r="'+ri+'" data-f="note" enterkeyhint="next" placeholder="Note (optional, prints bold)" aria-label="Note" style="margin-top:6px" value="'+esc(r.note||'')+'">'+
  '<div class="sl">Pieces per frame</div><div class="qs">'+J.profiles.map(function(p,pi){
   return '<div><label data-lbl="'+p.id+'">'+esc(pname(p,pi))+'</label><input inputmode="numeric" enterkeyhint="next" data-r="'+ri+'" data-q="'+p.id+'" placeholder="0" aria-label="'+esc(pname(p,pi))+' pieces per frame" value="'+esc((r.q&&r.q[p.id])||'')+'"></div>';}).join('')+'</div>'+
  (J.dir==='h'?'<div class="sl">Hog out: how many of those pieces get extra work (optional, note only)</div><input data-r="'+ri+'" data-f="hog" inputmode="numeric" enterkeyhint="next" placeholder="0" aria-label="Hog out pieces per frame" value="'+esc(r.hog||'')+'">':'')+
-(J.dir==='pp'?'<div class="sl">Cut shorter by (note on the print, optional)</div><div class="row" style="gap:14px">'+['0','1'].map(function(k){var v=ddOne(J,k);return '<label data-ddw="'+k+'" style="display:'+(v?'flex':'none')+';align-items:center;gap:6px;margin:0;font-size:16px"><input type="checkbox" data-ddr="'+ri+'" data-ddk="'+k+'" style="width:22px;height:22px"'+(r['d'+k]?' checked':'')+'><span data-ddt="'+k+'">-'+esc(ddLab(J,k))+'</span></label>';}).join('')+'</div><div class="fw" data-ddwarn="'+ri+'">'+(r.d0&&r.d1?DDW:'')+'</div>':'')+
+(isPP(J)?'<div class="sl">Cut shorter by (note on the print, optional)</div><div class="row" style="gap:14px">'+['0','1'].map(function(k){var v=ddOne(J,k);return '<label data-ddw="'+k+'" style="display:'+(v?'flex':'none')+';align-items:center;gap:6px;margin:0;font-size:16px"><input type="checkbox" data-ddr="'+ri+'" data-ddk="'+k+'" style="width:22px;height:22px"'+(r['d'+k]?' checked':'')+'><span data-ddt="'+k+'">-'+esc(ddLab(J,k))+'</span></label>';}).join('')+'</div><div class="fw" data-ddwarn="'+ri+'">'+(r.d0&&r.d1?DDW:'')+'</div>':'')+
  '</div>'+mitHTML(J,r,ri);
 }
 function mprevHTML(r,vert){var mm=mkOf({m:{L:(r.m||{}).L,R:(r.m||{}).R}},'');
@@ -821,7 +822,7 @@ function ppMatch(J,r0,nm0){var nm=String(nm0||(r0&&r0.frame)||'').trim();
  if(!one)notes.push('This list has '+J.profiles.length+' profiles, so the piece counts are left blank for you to fill in.');
  if(hs.length&&!dd[0]&&!dd[1])notes.push('No deduction values are entered above, so no deductions were ticked on the horizontals.');
  J.ppNote=notes.length?nmC+': '+notes.join(' '):'';}
-function ppDedHTML(J){if(J.dir!=='pp')return '';
+function ppDedHTML(J){if(!isPP(J))return '';
  function f(k,ph){return '<div><label>Deduct</label><div class="row" style="gap:6px;flex-wrap:nowrap"><b style="font:700 24px Barlow,sans-serif">\u2212</b><input data-s="'+k+'" inputmode="decimal" enterkeyhint="next" placeholder="'+ph+'" aria-label="Deduction" value="'+esc(J[k]||'')+'"></div></div>';}
  return (J.ppNote?'<section class="card warn2" style="border-color:var(--bad)"><b>Check this</b><p style="margin:4px 0 6px">'+esc(J.ppNote)+'</p><button class="btn" data-act="ppNoteX">Dismiss</button></section>':'')+'<section class="card"><h3>Deductions</h3><p class="note" style="margin:2px 0 8px">Optional. Under a size, tick a value to have that size cut shorter by it. The print still shows the size you typed, for example "37 -1/4", so the cutter pulls that much off and writes the 37 on the piece. Leave a box empty to skip it.</p><div class="grid">'+f('dd0','e.g. 1/8')+f('dd1','e.g. 1/4')+'</div></section>';}
 function sizesHTML(J){
@@ -836,7 +837,7 @@ function sizesHTML(J){
    names.forEach(function(n){var k=n.toLowerCase(),vt=V.ft&&V.ft[k]!==undefined?V.ft[k]:'1',inV=V.rows.some(function(r){return String(r.frame||'').trim().toLowerCase()===k;});
     h+='<div style="border-top:1px solid var(--line,#d5dde4);margin-top:10px;padding-top:6px"><div class="row"><b class="grow" style="font:700 19px \'Barlow Semi Condensed\',Barlow,sans-serif">'+esc(n)+'</b>'+(inV?'<span class="note" style="margin:0">'+esc(vt)+' on Verts</span>':'')+'</div>';
     J.rows.forEach(function(r,i){if(String(r.frame||'').trim().toLowerCase()===k){used[i]=1;h+=rowHTML(J,r,i);}});
-    h+=(J.dir==='pp'?'<button class="btn" data-act="ppMatch" data-fn="'+esc(n)+'" style="width:100%;margin-top:8px">Match curtain wall sizes for '+esc(n)+'</button>':'')+'<button class="ghost" data-act="addRowF" data-fn="'+esc(n)+'">+ Add size to '+esc(n)+'</button></div>';});
+    h+=(isPP(J)?'<button class="btn" data-act="ppMatch" data-fn="'+esc(n)+'" style="width:100%;margin-top:8px">Match curtain wall sizes for '+esc(n)+'</button>':'')+'<button class="ghost" data-act="addRowF" data-fn="'+esc(n)+'">+ Add size to '+esc(n)+'</button></div>';});
    var other=J.rows.map(function(r,i){return i;}).filter(function(i){var r=J.rows[i];return !used[i]&&(String(r.frame||'').trim()===''&&(r.len||Object.keys(r.q||{}).some(function(p){return r.q[p];})));});
    h+='<div style="border-top:1px solid var(--line,#d5dde4);margin-top:10px;padding-top:6px"><b style="font:700 19px \'Barlow Semi Condensed\',Barlow,sans-serif">Other sizes</b>'+other.map(function(i){return rowHTML(J,J.rows[i],i);}).join('')+'<button class="ghost" data-act="addRowF" data-fn="">+ Add size with no frame</button></div>';
    return h;
@@ -1669,7 +1670,7 @@ document.addEventListener('click',function(e){
   if(fe){var kk3=fk(fe.name),hr=!!kk3&&secLists(o3.v).some(function(L){return L.rows.some(function(r){return fk(r.frame)===kk3;});});
    if(!hr||b.dataset.armed){removeFrame(o3.v,fe);draw();}
    else{slideArm(b,'Slide to delete this frame');}}}
- else if(a==='ppMatch'){if(J&&J.dir==='pp'){ppMatch(J,d.fn?null:J.rows[+d.r],d.fn||'');save();draw();}}
+ else if(a==='ppMatch'){if(isPP(J)){ppMatch(J,d.fn?null:J.rows[+d.r],d.fn||'');save();draw();}}
  else if(a==='ppNoteX'){if(J){J.ppNote='';save();draw();}}
  else if(a==='addRow'){J.rows.push(blankRow());draw();var ls=document.querySelectorAll('[data-f="frame"]');if(ls.length)ls[ls.length-1].focus();}
  else if(!J)return;
