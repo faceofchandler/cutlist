@@ -962,7 +962,7 @@ function results(){
    function nm(a){return a.map(function(e){return clab(e)+(e.frame?' '+esc(e.frame):'');}).join(', ');}
    if(eb.length)html+='<div class="warn2"><b>Not enough bars'+(r.barsClr?' ('+esc(r.barsClr)+')':'')+'.</b> You have '+r.barsLim+'. Cannot cut: '+nm(eb)+'.'+(r.relax?'<br>It fits if the minimum leftover can go down to '+fmt(r.relax.need)+'.<br><button class="sm" data-act="ovrOn" data-pid="'+pl.pid+'">Allow smaller leftover for this list</button>':'<br>It does not fit even with no minimum leftover.')+'</div>';
    if(el.length)html+='<div class="warn2"><b>Longer than the bar once trim is counted:</b> '+nm(el)+'. <button class="sm" data-act="ignTrim" data-pid="'+pl.pid+'" data-rids="'+el.map(function(e){return e.rid;}).join(',')+'">Ignore end trim for these</button></div>';
-   if(r.igs&&r.igs.length)html+='<div class="warn2" style="background:#eef6ff;border-color:#9bc"><b>End trim ignored:</b> '+nm(r.igs)+' (cut from a full-length tube). <button class="sm" data-act="ignOff" data-pid="'+pl.pid+'" data-rids="'+r.igs.map(function(e){return e.rid;}).join(',')+'">Restore trim</button></div>';
+   if(r.igs&&r.igs.length)html+='<div class="warn2" style="border-color:var(--acc)"><b>End trim ignored:</b> '+nm(r.igs)+' (cut from a full-length tube). <button class="sm" data-act="ignOff" data-pid="'+pl.pid+'" data-rids="'+r.igs.map(function(e){return e.rid;}).join(',')+'">Restore trim</button></div>';
    var n=0;
    html+=r.bins.map(function(b){if(!b.drop)n++;return binHTML(b,n,r.md,pl.st);}).join('')||'<div class="empty">Nothing to cut.</div>';
   });
