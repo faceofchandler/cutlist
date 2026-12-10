@@ -1531,16 +1531,22 @@ function importRows(rows){
 
 /* ---------- 1/64 inch check ---------- */
 var FRAC_SEL='[data-f="len"],#dpLen,[data-s=kS],[data-s=kD],[data-s=tL],[data-s=tR],[data-s=minDrop],[data-s=minLeft],[data-s=dd0],[data-s=dd1],[data-ps]';
-function fracMsg(v){var t=String(v==null?'':v).trim();if(!t)return '';var n=parse(t);if(isNaN(n))return '';
- var k=(n-Math.floor(n+1e-9))*64,off=Math.abs(k-Math.round(k));
- return off>1e-6?'Check this number: '+t+' is not a 1/64" fraction (1/64, 1/32, 1/16, 1/8, 1/4, 1/2 and their multiples). It will print exactly as typed. The nearest is '+fmt(Math.round(n*64)/64)+'.':'';}
+function fracNear(v){var t=String(v==null?'':v).trim();if(!t)return null;var n=parse(t);if(isNaN(n))return null;
+ var k=(n-Math.floor(n+1e-9))*64,off=Math.abs(k-Math.round(k));return off>1e-6?fmt(Math.round(n*64)/64):null;}
+function fracMsg(v){var t=String(v==null?'':v).trim(),nr=fracNear(v);
+ return nr==null?'':'Check this number: '+t+' is not a 1/64" fraction (1/64, 1/32, 1/16, 1/8, 1/4, 1/2 and their multiples). It will print exactly as typed. The nearest is ';}
 function fracApply(el){
- var m=fracMsg(el.value),box=el._fw;
+ var m=fracMsg(el.value),box=el._fw,nr=fracNear(el.value);
  el.classList.toggle('bad',!!m||(el.dataset&&el.dataset.f==='len'&&!!el.value&&isNaN(parse(el.value))));
  if(!m){if(box&&box.parentNode)box.parentNode.removeChild(box);el._fw=null;return;}
  if(!box||!box.parentNode){box=document.createElement('div');box.className='fw';el._fw=box;
   var c=el.closest('.r1')||el.closest('.row')||el.parentElement;c.insertAdjacentElement('afterend',box);}
  box.textContent=m;
+ var bt=document.createElement('button');bt.type='button';bt.className='fwb';bt.textContent=nr;bt.title='Tap to use '+nr;
+ bt.style.cssText='font:inherit;font-weight:700;text-decoration:underline;background:#fff;border:1px solid currentColor;border-radius:6px;padding:2px 8px;margin:0 2px;color:inherit;cursor:pointer';
+ bt.addEventListener('mousedown',function(e){e.preventDefault();});
+ bt.addEventListener('click',function(){el.value=nr;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
+ box.appendChild(bt);box.appendChild(document.createTextNode('. Tap it to use it.'));
 }
 function fracScan(){[].forEach.call(document.querySelectorAll('#app '+FRAC_SEL.split(',').join(',#app ')),fracApply);}
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.matches&&t.matches(FRAC_SEL))fracApply(t);});
