@@ -54,6 +54,7 @@ button{font:inherit;cursor:pointer}
 .r1{display:grid;grid-template-columns:1fr 1.1fr 42px;gap:6px;margin-bottom:6px}
 .sl{font-size:12px;color:var(--mute);margin:8px 0 3px}
 .mprev svg{width:100%;max-width:340px;height:auto;display:block}
+.mprev svg[data-v]{width:220px;max-width:100%}
 .qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
 .sum{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
@@ -423,7 +424,7 @@ function dupPN(J){var seen={},d={};J.profiles.forEach(function(p){var k=String(p
 /* ---------- planning ---------- */
 var OVR={},lastPlans=null;
 function natcmp(a,b){return String(a).localeCompare(String(b),undefined,{numeric:true});}
-function mgeo(mi){
+function mgeo(mi,vert){
  var x0=6,x1=164,R=Math.PI/180,P=[],D2=[],T=[],DS=[];
  function off(a,h){return Math.min(16,Math.max(0,h*Math.tan(a*R)));}
  function nn(v){return String(Math.round(v*100)/100);}
@@ -456,19 +457,30 @@ function mgeo(mi){
  else if(hasY)ye=view(false,ty,sl);
  else ye=view(true,ty,cl);
  T.push({x:x0,y:ye+9,a:'s',t:(hasX&&!hasY?'top view, dotted = screw spline side':'dotted = screw spline, faces you'),sm:1});
- return{polys:P,dots:D2,dashes:DS,texts:T,w:170,h:Math.ceil(ye+13)};
+ var res={polys:P,dots:D2,dashes:DS,texts:T,w:170,h:Math.ceil(ye+13)};
+ if(!vert)return res;
+ var sc=0.75,vw=Math.ceil((ye-2)*sc)+6,LX=vw+6;
+ function mp(pt){return [vw-(pt[1]-2)*sc,6+(pt[0]-6)*sc];}
+ var Tt=[],Tb=[],cap=null;T.forEach(function(t){if(t.sm)cap=t;else if(t.a==='s')Tt.push(t);else Tb.push(t);});
+ var texts=[],i;
+ Tt.forEach(function(t,k){texts.push({x:LX,y:12+k*10,a:'s',t:t.t});});
+ var bot=6+(164-6)*sc;
+ Tb.forEach(function(t,k){texts.push({x:LX,y:bot-(Tb.length-1-k)*10,a:'s',t:t.t});});
+ var hh=Math.ceil(bot+8);
+ if(cap)texts.push({x:2,y:hh+8,a:'s',t:cap.t,sm:1});
+ return{polys:P.map(function(pg){return pg.map(mp);}),dots:D2.map(function(d){return mp(d);}),dashes:DS.map(function(d){var a=mp([d[0],d[1]]),b2=mp([d[2],d[3]]);return [a[0],a[1],b2[0],b2[1]];}),texts:texts,w:Math.max(LX+56,150),h:hh+(cap?12:0)};
 }
-function msvg(mi){
- var g=mgeo(mi);
- return '<svg width="170" height="'+g.h+'" viewBox="0 0 170 '+g.h+'" aria-hidden="true">'+g.polys.map(function(pt){return '<polygon points="'+pt.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' ')+'" fill="none" stroke="#000" stroke-width="1.3"/>';}).join('')+
+function msvg(mi,vert){
+ var g=mgeo(mi,vert);
+ return '<svg'+(vert?' data-v="1"':'')+' width="'+g.w+'" height="'+g.h+'" viewBox="0 0 '+g.w+' '+g.h+'" aria-hidden="true">'+g.polys.map(function(pt){return '<polygon points="'+pt.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' ')+'" fill="none" stroke="#000" stroke-width="1.3"/>';}).join('')+
   g.dashes.map(function(d){return '<line x1="'+d[0].toFixed(1)+'" y1="'+d[1]+'" x2="'+d[2].toFixed(1)+'" y2="'+d[3]+'" stroke="#000" stroke-width="1.1" stroke-dasharray="2 2"/>';}).join('')+
   g.dots.map(function(d){return '<circle cx="'+d[0]+'" cy="'+d[1]+'" r="2.6" fill="#000"/>';}).join('')+
   g.texts.map(function(t){return '<text x="'+t.x+'" y="'+t.y+'" font-size="'+(t.sm?7.5:8.5)+'" text-anchor="'+(t.a==='s'?'start':'end')+'" fill="#000" font-family="Barlow,Arial,sans-serif">'+t.t+'</text>';}).join('')+'</svg>';
 }
-function exHTML(L){
+function exHTML(L,vert){
  var nl=[];L.frames.forEach(function(x){if(x.notes&&x.notes.length)nl.push((x.frame?x.frame+': ':'')+x.notes.join(' / '));});
  if(!L.mi&&!nl.length)return '';
- return '<div class="ex">'+(L.mi?msvg(L.mi):'')+(nl.length?'<div class="nts">'+nl.map(function(t){return '<b>'+esc(t)+'</b>';}).join('')+'</div>':'')+'</div>';
+ return '<div class="ex">'+(L.mi?msvg(L.mi,vert):'')+(nl.length?'<div class="nts">'+nl.map(function(t){return '<b>'+esc(t)+'</b>';}).join('')+'</div>':'')+'</div>';
 }
 function mkOf(r,pid){
  var m=r.m;if(!m||(m.off&&m.off[pid]))return null;
@@ -740,8 +752,8 @@ function rowHTML(J,r,ri,hf){
 (J.dir==='pp'?'<div class="sl">Cut shorter by (note on the print, optional)</div><div class="row" style="gap:14px">'+['0','1'].map(function(k){var v=ddOne(J,k);return '<label data-ddw="'+k+'" style="display:'+(v?'flex':'none')+';align-items:center;gap:6px;margin:0;font-size:16px"><input type="checkbox" data-ddr="'+ri+'" data-ddk="'+k+'" style="width:22px;height:22px"'+(r['d'+k]?' checked':'')+'><span data-ddt="'+k+'">-'+esc(ddLab(J,k))+'</span></label>';}).join('')+'</div><div class="fw" data-ddwarn="'+ri+'">'+(r.d0&&r.d1?DDW:'')+'</div>':'')+
  '</div>'+mitHTML(J,r,ri);
 }
-function mprevHTML(r){var mm=mkOf({m:{L:(r.m||{}).L,R:(r.m||{}).R}},'');
- return mm?msvg(mm)+'<div class="note" style="margin:2px 0 0">Preview as it prints, seen from the screw spline side.</div>':'<div class="note" style="margin:6px 0 0">Type an angle (90 = square, 45 or -45 to miter) to see a preview.</div>';}
+function mprevHTML(r,vert){var mm=mkOf({m:{L:(r.m||{}).L,R:(r.m||{}).R}},'');
+ return mm?msvg(mm,vert)+'<div class="note" style="margin:2px 0 0">Preview as it prints, seen from the screw spline side.</div>':'<div class="note" style="margin:6px 0 0">Type an angle (90 = square, 45 or -45 to miter) to see a preview.</div>';}
 function mitHTML(J,r,ri){
  var m=r.m||{},has=['L','R'].some(function(sd){var o=m[sd]||{};return(String(o.x||'').trim()!==''&&num(o.x,90)!==90)||(String(o.y||'').trim()!==''&&num(o.y,90)!==90);});
  function end(sd,lab){var o=m[sd]||{};
@@ -749,7 +761,7 @@ function mitHTML(J,r,ri){
   '<div style="margin-top:6px"><label>Slope angle</label><input inputmode="decimal" enterkeyhint="next" data-mr="'+ri+'" data-ms="'+sd+'" data-mf="y" placeholder="90" value="'+esc(o.y||'')+'"></div></div>';}
  var offs=J.profiles.length>1?'<div class="sl" style="margin-top:8px">Miters apply to</div><div class="row" style="flex-wrap:wrap;gap:6px 14px">'+J.profiles.map(function(p,pi){var off=m.off&&m.off[p.id];
   return '<label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" style="width:20px;height:20px;min-height:0;flex:none" data-moff="'+p.id+'" data-r="'+ri+'"'+(off?'':' checked')+'>'+esc(pname(p,pi))+'</label>';}).join('')+'</div>':'';
- return '<details class="mit"'+(has?' open':'')+'><summary>Miters (optional)'+(has?' · set':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+end('L','Left end')+end('R','Right end')+'</div><div class="note" style="margin:4px 0 0">90 = square. Type 45 or -45 to miter; the sign sets which way the long point goes.</div><div class="mprev" data-mprev="'+ri+'" style="margin-top:8px">'+mprevHTML(r)+'</div>'+offs+'</details>';
+ return '<details class="mit"'+(has?' open':'')+'><summary>Miters (optional)'+(has?' · set':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+end('L','Left end')+end('R','Right end')+'</div><div class="note" style="margin:4px 0 0">90 = square. Type 45 or -45 to miter; the sign sets which way the long point goes.</div><div class="mprev" data-mprev="'+ri+'" style="margin-top:8px">'+mprevHTML(r,J.dir==='v')+'</div>'+offs+'</details>';
 }
 function ddOne(J,k){return String(J['dd'+k]||'').trim().replace(/^[-\u2212\u2013]\s*/,'');}
 var DDW='Both deductions are ticked on this size. Both will be taken off. Untick one if that is not what you want.';
@@ -1063,7 +1075,7 @@ function blocksHTML(groups,rr,mpre){
     var c=g.tubes.length,title=g.title;
     return '<div class="tb"><div class="tt">'+title+(mpre?' <button class="mbtn" data-act="mbox" type="button">Mark whole box missing</button>':'')+'</div>'+diagHTML(g,rr.md)+mergeLines(g).map(function(L){
      var nt=qtyNote(L,c);
-     return '<div class="ck">'+(hz?'<span class="lc"><span class="lt"><b>'+(L.lab||fmt(L.len))+'</b><span class="wi"></span></span></span>':'<b>'+(L.lab||fmt(L.len))+'</b>')+'<span class="qt">'+L.total+(L.total===1?' pc':' pcs')+(nt?'<small>'+nt+'</small>':'')+'</span><span class="bxs'+(L.frames.length===1&&!L.frames[0].frame?' nl':'')+'">'+L.frames.map(function(x){var nl=L.frames.length===1&&!x.frame;return '<span class="fg">'+(nl?'':'<em>'+esc(x.frame)+' x'+x.count+'</em>')+'<span class="bx">'+(mpre?boxesM(x.count,mpre+'|'+encodeURIComponent(x.frame)+'|'+encodeURIComponent(L.key)):boxes(x.count))+'</span></span>';}).join('')+'</span></div>'+exHTML(L);}).join('')+'</div>';}).join('');
+     return '<div class="ck">'+(hz?'<span class="lc"><span class="lt"><b>'+(L.lab||fmt(L.len))+'</b><span class="wi"></span></span></span>':'<b>'+(L.lab||fmt(L.len))+'</b>')+'<span class="qt">'+L.total+(L.total===1?' pc':' pcs')+(nt?'<small>'+nt+'</small>':'')+'</span><span class="bxs'+(L.frames.length===1&&!L.frames[0].frame?' nl':'')+'">'+L.frames.map(function(x){var nl=L.frames.length===1&&!x.frame;return '<span class="fg">'+(nl?'':'<em>'+esc(x.frame)+' x'+x.count+'</em>')+'<span class="bx">'+(mpre?boxesM(x.count,mpre+'|'+encodeURIComponent(x.frame)+'|'+encodeURIComponent(L.key)):boxes(x.count))+'</span></span>';}).join('')+'</span></div>'+exHTML(L,cj&&cj.dir==='v');}).join('')+'</div>';}).join('');
 }
 function relSig(plans,r){
  return plans.map(function(pl){var rr=pl.rels.filter(function(x){return x.rel===r;})[0];return rr?rr.bins.map(function(b){return(b.drop?'d':'n')+b.cuts.map(function(c){return c.k;}).join(',');}).join(';'):'';}).join('#');
@@ -1308,8 +1320,8 @@ function makePDF(J){
    if(S.y+h>BOT)page(S.title,true);doc.setFont('helvetica','bold');doc.setFontSize(11);
    doc.setLineWidth(1.5);doc.rect(M,S.y,PW-2*M,h);doc.text(w,M+8,S.y+14);S.y+=h+6;});
  }
- function drawMiter(mi,x,y){
-  var g=mgeo(mi),k=0.8;doc.setLineWidth(1);
+ function drawMiter(mi,x,y,vert){
+  var g=mgeo(mi,vert),k=0.8;doc.setLineWidth(1);
   g.polys.forEach(function(pt){var l=[],q;for(q=1;q<pt.length;q++)l.push([(pt[q][0]-pt[q-1][0])*k,(pt[q][1]-pt[q-1][1])*k]);doc.lines(l,x+pt[0][0]*k,y+pt[0][1]*k,[1,1],'S',true);});
   if(doc.setLineDashPattern){doc.setLineDashPattern([1.6,1.6],0);}
   g.dashes.forEach(function(d){doc.setLineWidth(.8);doc.line(x+d[0]*k,y+d[1]*k,x+d[2]*k,y+d[3]*k);});
@@ -1335,7 +1347,7 @@ function makePDF(J){
   var nl=[];fc.forEach(function(x){if(x.notes&&x.notes.length)nl.push((x.frame?x.frame+': ':'')+x.notes.join(' / '));});
   doc.setFont('helvetica','bold');doc.setFontSize(9);
   var nlines=[];nl.forEach(function(t){doc.splitTextToSize(A(t),CW-16).forEach(function(q){nlines.push(q);});});
-  var xh=(L.mi?Math.ceil(mgeo(L.mi).h*0.8)+4:0)+nlines.length*11+(nlines.length?2:0);
+  var xh=(L.mi?Math.ceil(mgeo(L.mi,J.dir==='v').h*0.8)+4:0)+nlines.length*11+(nlines.length?2:0);
   return{len:A(L.lab||fmt(L.len)),wb:wb,qty:L.total,note:note,items:items,lw:lw,h0:h0,ex:xh?{mi:L.mi,notes:nlines}:null,h:h0+xh};
  }
  function drawTable(title,head,rows,W){
@@ -1418,7 +1430,7 @@ function makePDF(J){
     L.items.forEach(function(it){var ry=ly+2+it.row*RH;
      if(it.t==='l'){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(it.text,x+8+LW+QW,ry+10);}
      else{doc.setLineWidth(.8);doc.rect(x+8+LW+QW+L.lw+it.col*ST,ry+2,BS,BS);}});
-    if(L.ex){var ey=ly+L.h0;if(L.ex.mi){drawMiter(L.ex.mi,x+8,ey+1);ey+=Math.ceil(mgeo(L.ex.mi).h*0.8)+4;}
+    if(L.ex){var ey=ly+L.h0;if(L.ex.mi){drawMiter(L.ex.mi,x+8,ey+1,J.dir==='v');ey+=Math.ceil(mgeo(L.ex.mi,J.dir==='v').h*0.8)+4;}
      doc.setFont('helvetica','bold');doc.setFontSize(9);L.ex.notes.forEach(function(t){doc.text(t,x+8,ey+9);ey+=11;});}
     ly+=L.h;
    }
@@ -1545,7 +1557,7 @@ document.addEventListener('input',function(e){
  if(d.jn){J.name=t.value;results();save();}
  else if(d.ps){J.profiles.forEach(function(p){if(p.id===d.ps)p.stock=t.value;});results();save();}
  else if(d.pb){J.profiles.forEach(function(p){if(p.id===d.pb)barsSet(p,d.pbc||'',colSet(J,p),t.value);});results();save();}
- else if(d.mr!==undefined){var rm=J.rows[+d.mr];if(!rm)return;rm.m=rm.m||{};rm.m.v2=1;rm.m[d.ms]=rm.m[d.ms]||{};rm.m[d.ms][d.mf]=t.value;var pv=document.querySelector('[data-mprev="'+d.mr+'"]');if(pv)pv.innerHTML=mprevHTML(rm);results();save();}
+ else if(d.mr!==undefined){var rm=J.rows[+d.mr];if(!rm)return;rm.m=rm.m||{};rm.m.v2=1;rm.m[d.ms]=rm.m[d.ms]||{};rm.m[d.ms][d.mf]=t.value;var pv=document.querySelector('[data-mprev="'+d.mr+'"]');if(pv)pv.innerHTML=mprevHTML(rm,J.dir==='v');results();save();}
  else if(d.s){J[d.s]=t.value;if(d.s==='dd0'||d.s==='dd1'){var kk=d.s.slice(2),vv=ddOne(J,kk);[].forEach.call(document.querySelectorAll('[data-ddw="'+kk+'"]'),function(w){w.style.display=vv?'flex':'none';var tx=w.querySelector('[data-ddt]');if(tx)tx.textContent='-'+ddLab(J,kk);});}results();save();}
  else if(d.pnum){J.profiles.forEach(function(p,i){if(p.id===d.pnum){p.pn=t.value;var ls=document.querySelectorAll('[data-lbl="'+p.id+'"]');for(var x=0;x<ls.length;x++)ls[x].textContent=pname(p,i);}});var dw=document.querySelector('[data-pdw="'+J.id+'"]');if(dw)dw.textContent=dupPN(J);results();save();}
  else if(d.pn){J.profiles.forEach(function(p,i){if(p.id===d.pn){p.name=t.value;
