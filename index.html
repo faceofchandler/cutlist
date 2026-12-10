@@ -494,6 +494,18 @@ function mkOf(r,pid){
  return{L:es[0],R:es[1],key:key,kf:Math.max(f[0],f[1])};
 }
 function packRelease(items,pool,cfg){
+ var ig=items.filter(function(i){return i.ig;});
+ if(!ig.length)return packRelease0(items,pool,cfg);
+ var rest=items.filter(function(i){return!i.ig;}),bins=[],un=[],n=0;
+ ig.forEach(function(it){
+  if(it.len>cfg.stock+1e-9){un.push({it:it,why:'long'});return;}
+  if(n>=cfg.maxNew){un.push({it:it,why:'bars'});return;}
+  n++;var k={};k[it.k]=1;bins.push({cap:cfg.stock,rem:Math.max(0,cfg.stock-it.c),drop:false,cuts:[it],keys:k,ig:true});});
+ var c2={};for(var q in cfg)c2[q]=cfg[q];c2.maxNew=cfg.maxNew-n;
+ var S=packRelease0(rest,pool,c2);
+ S.bins=S.bins.concat(bins);S.un=S.un.concat(un);S.newCount=(S.newCount||0)+n;return S;
+}
+function packRelease0(items,pool,cfg){
  var ml=cfg.ml,dmax=cfg.big?cfg.dmax:99,budget=3e7;
  function mkBins(){return pool.map(function(p){return{cap:p.len,rem:p.len,drop:true,cuts:[],ref:p.ref,keys:{}};});}
  function can(b,it){
@@ -602,14 +614,14 @@ function planWith(J,pid,classic,extra,lim){
   var byC={};
   J.rows.forEach(function(r){var L0=parse(r.len),dd=rowDed(J,r),L=L0-dd.d,lab=dd.lab?fmt(L0).replace(/"$/,'')+dd.lab+'"':'',q=per(r)*cnt(r,rl);if(J.only){var ov=J.only[r.id+'|'+pid];if(!ov)q=0;else if(typeof ov==='number')q=ov;}
    if(!(L>0)||!(q>0))return;var mi=mkOf(r,pid),mk=mi?mi.key:'',ke=kerf*(mi?mi.kf:1),fr=cn[fkey(r)]||'',nt=String(r.note||'').trim(),cc=cd(clrv(J,fkey(r)),clrv(J,fkey(r)));
-   for(var i=0;i<q;i++)(byC[cc]=byC[cc]||[]).push({rid:r.id,frame:fr,len:L,mi:mi,mk:mk,k:L.toFixed(4)+'|'+mk+(lab?'|'+lab:''),lab:lab,ke:ke,c:L+ke,note:nt,color:cc});});
+   for(var i=0;i<q;i++)(byC[cc]=byC[cc]||[]).push({rid:r.id,frame:fr,len:L,mi:mi,mk:mk,k:L.toFixed(4)+'|'+mk+(lab?'|'+lab:''),ig:!!(J.ign&&J.ign[r.id+'|'+pid]),lab:lab,ke:ke,c:L+ke,note:nt,color:cc});});
   var cols=Object.keys(byC).sort(function(x,y){return x===y?0:!x?-1:!y?1:x.localeCompare(y);});
-  var shownAll=[],errsAll=[],ntAll=0,smallest=null,gi=0,relaxNeed=[],relaxMiss=false,overMax=null;
+  var shownAll=[],errsAll=[],igAll=[],ntAll=0,smallest=null,gi=0,relaxNeed=[],relaxMiss=false,overMax=null;
   cols.forEach(function(c){
    var items=byC[c],pool=pools[c]||[];
    items.sort(function(a,b){return b.len-a.len||natcmp(a.frame,b.frame);});
    var barsLim=RPB?Infinity:lim?(lim[c]!==undefined?lim[c]:Infinity):(PF&&barsFor(PF,c,pcs)>0?barsFor(PF,c,pcs):Infinity),remBars=isFinite(barsLim)?Math.max(0,barsLim-(byColor[c]||0)):Infinity;if(isFinite(barsLim)&&barsLim<anyLim)anyLim=barsLim;
-   function run(ml){return packRelease(items,pool,{cap:cap,ml:ml,md:md,big:big,maxNew:remBars,classic:classic,dmax:99});}
+   function run(ml){return packRelease(items,pool,{stock:st,cap:cap,ml:ml,md:md,big:big,maxNew:remBars,classic:classic,dmax:99});}
    var res=run(ml0),relax=null,over=null;
    if(res.un.length&&isFinite(barsLim)&&ml0>0){
     var lv=[1.5,1,0.75,0.5,0.25,0.125,0].filter(function(x){return x<ml0-1e-9;}),i;
@@ -621,6 +633,7 @@ function planWith(J,pid,classic,extra,lim){
    if(over!==null)overMax=overMax===null?over:Math.max(overMax,over);
    errsAll=errsAll.concat(res.un.map(function(u){var e=Object.assign({},u.it);e.why=u.why;return e;}));
    var shown=res.bins.filter(function(b){return b.cuts.length;});
+   shown.forEach(function(b){if(b.ig)b.cuts.forEach(function(cu){igAll.push(cu);});});
    shown.forEach(function(b){b.cuts.forEach(function(cu){used+=cu.len;});b.color=cdisp[c]||'';var dd=b.drop&&dmap[b.ref];if(dd&&dd.from==='ext')b.src=dd.src;});
    var nt=shown.filter(function(b){return!b.drop;}).length;totalNew+=nt;ntAll+=nt;byColor[c]=(byColor[c]||0)+nt;
    shown.forEach(function(b){if(smallest===null||b.rem<smallest)smallest=b.rem;});
@@ -630,7 +643,7 @@ function planWith(J,pid,classic,extra,lim){
    shown.forEach(function(b){if(b.rem>=md){var ref='g'+pid+'_'+rl+'_'+(gi++);var d={ref:ref,pid:pid,len:b.rem,from:rl,usedRel:null,src:slab(J),color:c,cname:cdisp[c]||''};b.leftRef=ref;dl.push(d);dmap[ref]=d;np.push({len:b.rem,ref:ref});}});
    pools[c]=np;shownAll=shownAll.concat(shown);
   });
-  out.push({rel:rl,bins:shownAll,newTubes:ntAll,errs:errsAll,md:md,relax:(relaxNeed.length&&!relaxMiss)?{need:Math.max.apply(null,relaxNeed)}:null,over:overMax,smallest:smallest,barsLim:isFinite(shortLim)?shortLim:anyLim,barsClr:shortClr});});
+  out.push({rel:rl,bins:shownAll,newTubes:ntAll,errs:errsAll,igs:igAll,md:md,relax:(relaxNeed.length&&!relaxMiss)?{need:Math.max.apply(null,relaxNeed)}:null,over:overMax,smallest:smallest,barsLim:isFinite(shortLim)?shortLim:anyLim,barsClr:shortClr});});
  var poolSum=0,ep=[];
  Object.keys(pools).forEach(function(c){pools[c].forEach(function(p){poolSum+=p.len;var d=dmap[p.ref]||{};ep.push({len:p.len,ref:p.ref,color:c,cname:cdisp[c]||'',src:d.src||slab(J),origin:d.origin||{lid:J.id,pid:pid,ref:p.ref}});});});
  var bought=totalNew*st;
@@ -948,7 +961,8 @@ function results(){
    var eb=r.errs.filter(function(e){return e.why==='bars';}),el=r.errs.filter(function(e){return e.why!=='bars';});
    function nm(a){return a.map(function(e){return clab(e)+(e.frame?' '+esc(e.frame):'');}).join(', ');}
    if(eb.length)html+='<div class="warn2"><b>Not enough bars'+(r.barsClr?' ('+esc(r.barsClr)+')':'')+'.</b> You have '+r.barsLim+'. Cannot cut: '+nm(eb)+'.'+(r.relax?'<br>It fits if the minimum leftover can go down to '+fmt(r.relax.need)+'.<br><button class="sm" data-act="ovrOn" data-pid="'+pl.pid+'">Allow smaller leftover for this list</button>':'<br>It does not fit even with no minimum leftover.')+'</div>';
-   if(el.length)html+='<div class="warn2"><b>Longer than the bar once trim is counted:</b> '+nm(el)+'.</div>';
+   if(el.length)html+='<div class="warn2"><b>Longer than the bar once trim is counted:</b> '+nm(el)+'. <button class="sm" data-act="ignTrim" data-pid="'+pl.pid+'" data-rids="'+el.map(function(e){return e.rid;}).join(',')+'">Ignore end trim for these</button></div>';
+   if(r.igs&&r.igs.length)html+='<div class="warn2" style="background:#eef6ff;border-color:#9bc"><b>End trim ignored:</b> '+nm(r.igs)+' (cut from a full-length tube). <button class="sm" data-act="ignOff" data-pid="'+pl.pid+'" data-rids="'+r.igs.map(function(e){return e.rid;}).join(',')+'">Restore trim</button></div>';
    var n=0;
    html+=r.bins.map(function(b){if(!b.drop)n++;return binHTML(b,n,r.md,pl.st);}).join('')||'<div class="empty">Nothing to cut.</div>';
   });
@@ -1198,6 +1212,7 @@ function warnLines(rr){
  function nm(a){return a.map(function(e){return clab(e)+(e.frame?' '+e.frame:'');}).join(', ');}
  if(bars.length)o.push('Not enough bars'+(rr.barsClr?' ('+rr.barsClr+')':'')+': only '+rr.barsLim+' on hand. Cannot cut: '+nm(bars)+'.'+(rr.relax?' Fits if the minimum leftover is lowered to '+fmt(rr.relax.need)+'.':''));
  if(lng.length)o.push('Longer than the bar once trim is counted: '+nm(lng)+'.');
+ if(rr.igs&&rr.igs.length)o.push('End trim ignored (full-length tube): '+nm(rr.igs)+'.');
  return o;
 }
 function warnHTML(rr){return warnLines(rr).map(function(t){return '<div class="wn">'+esc(t)+'</div>';}).join('');}
@@ -1646,6 +1661,7 @@ document.addEventListener('click',function(e){
  else if(a==='addRow'){J.rows.push(blankRow());draw();var ls=document.querySelectorAll('[data-f="frame"]');if(ls.length)ls[ls.length-1].focus();}
  else if(!J)return;
  else if(a==='mflip'){var rf=J.rows[+d.r];if(rf){rf.m=rf.m||{};rf.m[d.ms]=rf.m[d.ms]||{};rf.m[d.ms][d.mf]=d.v;var sb=b.parentNode.querySelectorAll('button');for(var bi=0;bi<sb.length;bi++)sb[bi].classList.toggle('on',sb[bi]===b);results();save();}}
+ else if(a==='ignTrim'||a==='ignOff'){J.ign=J.ign||{};String(d.rids||'').split(',').forEach(function(id){if(!id)return;if(a==='ignTrim')J.ign[id+'|'+d.pid]=1;else delete J.ign[id+'|'+d.pid];});PC=null;results();save();}
  else if(a==='ovrOn'){OVR[J.id+'|'+d.pid]=true;results();}
  else if(a==='ovrOff'){delete OVR[J.id+'|'+d.pid];results();}
  else if(a==='saw'){J.saw=d.v;draw();}
