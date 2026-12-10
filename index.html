@@ -130,7 +130,13 @@ details.mit{margin:8px 0 0}details.mit summary{font-size:13px;color:var(--mute);
 .dtab{width:100%;border-collapse:collapse;font-size:14px}.dtab td,.dtab th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 @media screen{#sheet section+section{margin-top:28px;padding-top:14px;border-top:2px dashed #000}}
 @media screen and (max-width:600px){#sheet .tubes{column-count:1}}
-@media print{
+#sheet .mbtn{display:none;margin-left:8px;font-size:10pt}
+body.mm #sheet .mbtn{display:inline-block}
+body.mm #sheet .ck i[data-m]{width:30px;height:30px;cursor:pointer}
+#sheet i.mi{background:#c00;border-color:#c00;position:relative}
+#sheet i.mi:after{content:'\2715';color:#fff;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-style:normal}
+@media print{.mbtn{display:none!important}
+
 .noprint{display:none!important}
 main{display:none!important}
 #pvbar{display:none!important}
@@ -581,9 +587,9 @@ function planWith(J,pid,classic,extra,lim){
  var dmap={};dl.forEach(function(d){dmap[d.ref]=d;});
  list.forEach(function(rl){
   var byC={};
-  J.rows.forEach(function(r){var L0=parse(r.len),dd=rowDed(J,r),L=L0-dd.d,lab=dd.lab?fmt(L0).replace(/"$/,'')+dd.lab+'"':'',q=per(r)*cnt(r,rl);if(J.only&&!J.only[r.id+'|'+pid])q=0;
+  J.rows.forEach(function(r){var L0=parse(r.len),dd=rowDed(J,r),L=L0-dd.d,lab=dd.lab?fmt(L0).replace(/"$/,'')+dd.lab+'"':'',q=per(r)*cnt(r,rl);if(J.only){var ov=J.only[r.id+'|'+pid];if(!ov)q=0;else if(typeof ov==='number')q=ov;}
    if(!(L>0)||!(q>0))return;var mi=mkOf(r,pid),mk=mi?mi.key:'',ke=kerf*(mi?mi.kf:1),fr=cn[fkey(r)]||'',nt=String(r.note||'').trim(),cc=cd(clrv(J,fkey(r)),clrv(J,fkey(r)));
-   for(var i=0;i<q;i++)(byC[cc]=byC[cc]||[]).push({frame:fr,len:L,mi:mi,mk:mk,k:L.toFixed(4)+'|'+mk+(lab?'|'+lab:''),lab:lab,ke:ke,c:L+ke,note:nt,color:cc});});
+   for(var i=0;i<q;i++)(byC[cc]=byC[cc]||[]).push({rid:r.id,frame:fr,len:L,mi:mi,mk:mk,k:L.toFixed(4)+'|'+mk+(lab?'|'+lab:''),lab:lab,ke:ke,c:L+ke,note:nt,color:cc});});
   var cols=Object.keys(byC).sort(function(x,y){return x===y?0:!x?-1:!y?1:x.localeCompare(y);});
   var shownAll=[],errsAll=[],ntAll=0,smallest=null,gi=0,relaxNeed=[],relaxMiss=false,overMax=null;
   cols.forEach(function(c){
@@ -636,9 +642,14 @@ function procHTML(){
  var all=[];D.jobs.forEach(function(p){if(p.kind==='proj'&&p.hist)p.hist.forEach(function(h){if(h.st==='proc')all.push({p:p,h:h});});});
  all.sort(procCmp);
  if(!all.length)return '<h3 style="margin:26px 0 6px">In process</h3><div class="empty">Lists you print wait here until your cutter hands back the finished list.</div>';
- return '<h3 style="margin:26px 0 6px">In process</h3><div class="jobs">'+all.map(function(x,ix){var e=x.h,ex=D.jobs.some(function(j){return j.id===e.lid;}),mt=missTxt(e);
-  return '<div class="card hrow" style="flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:6px;justify-content:center"><button class="btn" aria-label="Move up" data-act="moveHist" data-dir="-1" data-hid="'+e.id+'" style="min-width:44px"'+(ix===0?' disabled':'')+'>\u25B2</button><button class="btn" aria-label="Move down" data-act="moveHist" data-dir="1" data-hid="'+e.id+'" style="min-width:44px"'+(ix===all.length-1?' disabled':'')+'>\u25BC</button></div><div style="flex:1;min-width:150px"><div class="nm">'+esc(x.p.name||'Untitled job')+' \u2013 '+esc(e.lab)+'</div><div class="note" style="margin:0">'+esc(fmtT(e.t))+'</div><div class="note" style="margin:2px 0 0">'+esc(e.fr)+'</div>'+(e.redo?'<div class="note" style="margin:2px 0 0">Missing pieces list</div>':'')+(mt.length?'<div class="ms" style="font-size:13px;margin-top:4px">Missing: '+esc(mt.join(', '))+'</div>':'')+'</div>'+
-  '<div style="display:flex;flex-direction:column;gap:6px">'+(ex?'<button class="btn" data-act="openHist" data-lid="'+e.lid+'" data-hid="'+e.id+'">Open</button>':'')+'<button class="btn" data-act="doneHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Complete</button><button class="btn" data-act="missOpen" data-hid="'+e.id+'">'+(MO[e.id]?'Hide missing':'Missing pieces')+'</button><button class="btn danger" data-act="delHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Delete</button></div>'+(MO[e.id]?missPanel(e):'')+'</div>';}).join('')+'</div>';}
+ return '<h3 style="margin:26px 0 6px">In process</h3><div class="jobs">'+all.map(function(x,ix){var e=x.h,ex=D.jobs.some(function(j){return j.id===e.lid;}),mt=Object.keys(e.mp||{}).length;
+  return '<div class="card hrow" style="flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:6px;justify-content:center"><button class="btn" aria-label="Move up" data-act="moveHist" data-dir="-1" data-hid="'+e.id+'" style="min-width:44px"'+(ix===0?' disabled':'')+'>\u25B2</button><button class="btn" aria-label="Move down" data-act="moveHist" data-dir="1" data-hid="'+e.id+'" style="min-width:44px"'+(ix===all.length-1?' disabled':'')+'>\u25BC</button></div><div style="flex:1;min-width:150px"><div class="nm">'+esc(x.p.name||'Untitled job')+' \u2013 '+esc(e.lab)+'</div><div class="note" style="margin:0">'+esc(fmtT(e.t))+'</div><div class="note" style="margin:2px 0 0">'+esc(e.fr)+'</div>'+(e.redo?'<div class="note" style="margin:2px 0 0">Missing pieces list</div>':'')+(mt?'<div class="ms" style="font-size:13px;margin-top:4px">'+mt+' piece'+(mt===1?'':'s')+' marked missing</div>':'')+'</div>'+
+  '<div style="display:flex;flex-direction:column;gap:6px">'+(ex?'<button class="btn" data-act="openHist" data-lid="'+e.lid+'" data-hid="'+e.id+'">Open</button>':'')+'<button class="btn" data-act="doneHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Complete</button><button class="btn" data-act="missOpen" data-lid="'+e.lid+'" data-hid="'+e.id+'">Missing pieces</button><button class="btn danger" data-act="delHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Delete</button></div></div>';}).join('')+'</div>';}
+function missAll(){var a=[];D.jobs.forEach(function(J){if(J.dir&&J.out)J.out.forEach(function(r){a.push({J:J,r:r});});});return a.sort(function(x,y){return (x.r.ord||0)-(y.r.ord||0);});}
+function missHTML(){var all=missAll();if(!all.length)return '';
+ return '<h3 style="margin:26px 0 6px">Missing pieces</h3><p class="note" style="margin:0 0 8px">Pieces that were marked missing. Put the most urgent at the top, then make a list for it.</p><div class="jobs">'+all.map(function(x,ix){var J=x.J,r=x.r,P=proj(J.pj),fn=(J.rows.filter(function(w){return fkey(w)===r.key;})[0]||{}).frame||'No frame name';
+  var tx=(r.items||[]).map(function(it){return (it.sz||'')+' '+(it.pn||'')+(it.n>1?' x'+it.n:'');});
+  return '<div class="card hrow" style="flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:6px;justify-content:center"><button class="btn" aria-label="Move up" data-act="moveMiss" data-dir="-1" data-oid="'+r.id+'" style="min-width:44px"'+(ix===0?' disabled':'')+'>\u25B2</button><button class="btn" aria-label="Move down" data-act="moveMiss" data-dir="1" data-oid="'+r.id+'" style="min-width:44px"'+(ix===all.length-1?' disabled':'')+'>\u25BC</button></div><div style="flex:1;min-width:150px"><div class="nm">'+esc((P&&P.name)||'Untitled job')+' \u2013 '+esc(plabel(J))+'</div><div class="note" style="margin:2px 0 0"><b>'+esc(fn)+'</b>'+(r.short?' \u00b7 '+r.short+' frame'+(r.short===1?'':'s')+' short':'')+'</div><div class="ms" style="font-size:13px;margin-top:4px">'+esc(tx.join(', '))+'</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn" data-act="mkOut" data-lid="'+J.id+'" data-oid="'+r.id+'">Make list</button><button class="btn danger" data-act="delMiss" data-lid="'+J.id+'" data-oid="'+r.id+'">Delete</button></div></div>';}).join('')+'</div>';}
 function printedHTML(){
  var all=[];D.jobs.forEach(function(p){if(p.kind==='proj'&&p.hist)p.hist.forEach(function(h){if(h.st!=='proc')all.push({p:p,h:h});});});
  all.sort(function(a,b){return (b.h.dt||b.h.t)-(a.h.dt||a.h.t);});
@@ -654,7 +665,7 @@ function homeHTML(){
  '<div class="jobs">'+(ps.map(function(j){
   return '<div class="card"><div><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+projFrameTotal(j.id)+' frame'+(projFrameTotal(j.id)===1?'':'s')+'</div>'+(statsLine(j.id)?'<div class="note" style="margin:2px 0 0">'+esc(statsLine(j.id))+'</div>':'')+'</div>'+
   '<button class="btn" data-act="open" data-id="'+j.id+'">Open</button></div>';}).join('')||'<div class="empty">No jobs yet.</div>')+'</div>'+
- '<button class="btn" data-act="newJob" style="width:100%">+ New job</button>'+procHTML()+printedHTML()+syncHTML();
+ '<button class="btn" data-act="newJob" style="width:100%">+ New job</button>'+procHTML()+missHTML()+printedHTML()+syncHTML();
 }
 function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return 'All jobs';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
 function statusHTML(pj){
@@ -848,11 +859,9 @@ function fqPanelHTML(J){
  return '<h3>Frames to cut</h3><p class="note" style="margin:2px 0 8px">How many of each frame to cut now. Every quantity starts at 0. The list builds below as you enter them.</p>'+
  (gs.length?(inc.length?inc.map(row).join(''):'<div class="empty">Every frame is complete.</div>')+(comp.length?'<h3 style="margin-top:18px">Complete</h3><p class="note" style="margin:2px 0 8px">Completed at least the full quantity. Use these only to reprint.</p>'+comp.map(row).join(''):''):'<div class="empty">No '+(J.dir==='h'?'horizontals':'verticals')+' entered yet. Add them on the frame page.</div>');
 }
-function outHTML(J){var o=J.out||[],h='';
- if(J.only)h+='<section class="card noprint" style="border-color:var(--acc)"><b>Missing pieces list</b><p class="note" style="margin:4px 0 8px">This list only has the pieces that were missing. Printing it puts it in process; completing it clears them.</p><button class="btn" data-act="clrOnly">Back to a normal list</button></section>';
- if(!o.length)return h;
- return h+'<section class="card noprint"><h3>Missing pieces to make</h3>'+o.map(function(r){var P=(r.items||[]).map(function(x){return x.sz+' '+x.pn;});var fn=(J.rows.filter(function(w){return fkey(w)===r.key;})[0]||{}).frame||'No frame name';
-  return '<div class="pr" style="flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>'+esc(fn)+' x'+r.q+'</b><div class="ms" style="font-size:13px">'+esc(P.join(', '))+'</div></div><button class="btn" data-act="mkOut" data-oid="'+r.id+'">Make list from missing pieces</button></div>';}).join('')+'</section>';}
+function outHTML(J){var h='';
+ if(J.only)h+='<section class="card noprint" style="border-color:var(--acc)"><b>Missing pieces list</b><p class="note" style="margin:4px 0 8px">This list only has the pieces that were missing. Printing it puts it in process; completing it counts those frames.</p><button class="btn" data-act="clrOnly">Back to a normal list</button></section>';
+ return h;}
 function cutPageHTML(J){
  return '<div class="noprint"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
  '<h1 class="title" style="margin-bottom:10px">'+esc(jt(J))+'</h1>'+
@@ -921,12 +930,12 @@ function groupBins(bins){
 }
 function mergeLines(g){
  var order=[],m={};
- g.tubes[0].cuts.forEach(function(cu,k){var key=cu.k;if(!m[key]){m[key]={len:cu.len,lab:cu.lab,mi:cu.mi,pos:[]};order.push(m[key]);}m[key].pos.push(k);});
+ g.tubes[0].cuts.forEach(function(cu,k){var key=cu.k;if(!m[key]){m[key]={key:key,len:cu.len,lab:cu.lab,mi:cu.mi,pos:[]};order.push(m[key]);}m[key].pos.push(k);});
  return order.map(function(L){
   var fm={},fo=[],fn={};
   L.pos.forEach(function(k){g.tubes.forEach(function(t){var c=t.cuts[k],f=c.frame||'';if(fm[f]===undefined){fm[f]=0;fn[f]=[];fo.push(f);}fm[f]++;if(c.note&&fn[f].indexOf(c.note)<0)fn[f].push(c.note);});});
   fo.sort(function(a,b){if(!a)return b?1:0;if(!b)return -1;return a.localeCompare(b,undefined,{numeric:true});});
-  return{len:L.len,lab:L.lab,mi:L.mi,per:L.pos.length,total:L.pos.length*g.tubes.length,frames:fo.map(function(f){return{frame:f,count:fm[f],notes:fn[f]};})};
+  return{key:L.key,len:L.len,lab:L.lab,mi:L.mi,per:L.pos.length,total:L.pos.length*g.tubes.length,frames:fo.map(function(f){return{frame:f,count:fm[f],notes:fn[f]};})};
  });
 }
 function diagSegs(g,md){
@@ -1018,17 +1027,28 @@ function diagHTML(g,md){
  return '<div class="td">'+diagSegs(g,md).map(function(s){
   return '<div class="sg'+(s.lf?' lf':'')+'" style="flex:'+s.len.toFixed(3)+' 1 0;min-width:'+Math.max(Math.ceil(s.label.length*7.5+14),s.sub?Math.ceil(s.sub.length*5+10):0)+'px"><b>'+s.label+'</b>'+(s.sub?'<small>'+s.sub+'</small>':'')+'</div>';}).join('')+'</div>';
 }
-function blocksHTML(groups,rr){
- var cj=cur(),hz=!!(cj&&cj.dir==='h');
+function applyMarks(){var sh=document.getElementById('sheet');if(!sh||!sh.querySelectorAll)return;[].forEach.call(sh.querySelectorAll('i[data-m]'),function(i){i.classList.toggle('mi',!!(MARKS&&MARKS[i.getAttribute('data-m')]));});}
+function boxesM(n,pre){var o='';for(var i=0;i<n;i++)o+='<i data-m="'+pre+'|'+(MIDX[pre]=(MIDX[pre]||0)+1)+'"></i>';return o;}
+var MIDX={},MARKS=null;
+function blocksHTML(groups,rr,mpre){
+ MIDX={};var cj=cur(),hz=!!(cj&&cj.dir==='h');
  return groups.map(function(g){
     var c=g.tubes.length,title=g.title;
-    return '<div class="tb"><div class="tt">'+title+'</div>'+diagHTML(g,rr.md)+mergeLines(g).map(function(L){
+    return '<div class="tb"><div class="tt">'+title+(mpre?' <button class="mbtn" data-act="mbox" type="button">Mark whole box missing</button>':'')+'</div>'+diagHTML(g,rr.md)+mergeLines(g).map(function(L){
      var nt=qtyNote(L,c);
-     return '<div class="ck">'+(hz?'<span class="lc"><span class="lt"><b>'+(L.lab||fmt(L.len))+'</b><span class="wi"></span></span></span>':'<b>'+(L.lab||fmt(L.len))+'</b>')+'<span class="qt">'+L.total+(L.total===1?' pc':' pcs')+(nt?'<small>'+nt+'</small>':'')+'</span><span class="bxs'+(L.frames.length===1&&!L.frames[0].frame?' nl':'')+'">'+L.frames.map(function(x){var nl=L.frames.length===1&&!x.frame;return '<span class="fg">'+(nl?'':'<em>'+esc(x.frame)+' x'+x.count+'</em>')+'<span class="bx">'+boxes(x.count)+'</span></span>';}).join('')+'</span></div>'+exHTML(L);}).join('')+'</div>';}).join('');
+     return '<div class="ck">'+(hz?'<span class="lc"><span class="lt"><b>'+(L.lab||fmt(L.len))+'</b><span class="wi"></span></span></span>':'<b>'+(L.lab||fmt(L.len))+'</b>')+'<span class="qt">'+L.total+(L.total===1?' pc':' pcs')+(nt?'<small>'+nt+'</small>':'')+'</span><span class="bxs'+(L.frames.length===1&&!L.frames[0].frame?' nl':'')+'">'+L.frames.map(function(x){var nl=L.frames.length===1&&!x.frame;return '<span class="fg">'+(nl?'':'<em>'+esc(x.frame)+' x'+x.count+'</em>')+'<span class="bx">'+(mpre?boxesM(x.count,mpre+'|'+encodeURIComponent(x.frame)+'|'+encodeURIComponent(L.key)):boxes(x.count))+'</span></span>';}).join('')+'</span></div>'+exHTML(L);}).join('')+'</div>';}).join('');
 }
 function relSig(plans,r){
  return plans.map(function(pl){var rr=pl.rels.filter(function(x){return x.rel===r;})[0];return rr?rr.bins.map(function(b){return(b.drop?'d':'n')+b.cuts.map(function(c){return c.k;}).join(',');}).join(';'):'';}).join('#');
 }
+function actOpenHist(d){RPB=!!d.hid;var HL=D.jobs.filter(function(x){return x.id===d.lid;})[0];if(!HL)return;
+ D.pj=HL.pj;D.path=pathOf(HL);D.cur=HL.id;D.view='all';MK=true;
+ var P4=proj(HL.pj),he4=d.hid&&P4&&P4.hist?P4.hist.filter(function(x){return x.id===d.hid;})[0]:null,hk=he4&&he4.it?Object.keys(he4.it):[];
+ if(isSec(HL)||hk.length){HL.fq={};hk.forEach(function(k4){HL.fq[k4]={1:String(he4.it[k4])};});}
+ if(he4){var o4=he4.only,m4=null;if(o4){m4={};if(Array.isArray(o4))o4.forEach(function(k){m4[k]=true;});else Object.keys(o4).forEach(function(k){m4[k]=o4[k];});}HL.only=m4;HL.redo=he4.redo||null;}
+ var mm=!!(d.mm&&he4&&he4.st==='proc');MARKS=mm?(he4.mp=he4.mp||{}):((he4&&he4.mp)||null);
+ draw();window.scrollTo(0,0);
+ if(d.hid&&hk.length&&document.getElementById('sheet').innerHTML){REPRINT=true;var pdfb4=document.getElementById('pdfbtn');if(pdfb4)pdfb4.style.display=mm?'none':'';var pm4=document.getElementById('pvmsg');if(pm4)pm4.textContent=mm?'Tap a piece\'s box to mark it missing, or use "Mark whole box missing". It saves as you go. Tap Back when you are done.':'Reprint of a list you already printed. To print, use your browser\'s Print option.';if(mm)document.body.classList.add('mm');document.body.classList.add('pv');window.scrollTo(0,0);}}
 function slideArm(b,label){
  if(b.dataset.sl)return;b.dataset.sl='1';
  var host=b.closest('.card,.pr')||b.parentElement,s=document.createElement('div');
@@ -1050,14 +1070,19 @@ function recordPrint(J){var P=J.pj&&proj(J.pj);if(!P)return;
  P.hist=P.hist||[];var now=Date.now(),last=P.hist[0];
  if(last&&last.st==='proc'&&last.lid===J.id&&last.fr===fr&&now-last.t<15*60000)last.t=now;
  else{var it={};frameGroups(J).forEach(function(g){var q=parseInt(fqv(J,g.key,1))||0;if(q>0)it[g.key]=q;});
-  P.hist.unshift({id:uid(),lid:J.id,t:now,lab:plabel(J),fr:fr,it:it,st:'proc',ord:Date.now(),pcs:pcsOf(J,it),tb:tubesOf(J),redo:J.redo||null,only:J.only?Object.keys(J.only):null});}
+  P.hist.unshift({id:uid(),lid:J.id,t:now,lab:plabel(J),fr:fr,it:it,st:'proc',ord:Date.now(),pcs:pcsOf(J,it),tb:tubesOf(J),redo:J.redo||null,only:J.only?JSON.parse(JSON.stringify(J.only)):null});}
  if(P.hist.length>200)P.hist.length=200;}
-function finishHist(P,e){var J=D.jobs.filter(function(x){return x.id===e.lid;})[0],mf={};
- (e.pcs||[]).forEach(function(c){if(e.miss&&e.miss[c.id])(mf[c.key]=mf[c.key]||[]).push({id:c.id,sz:c.sz,pn:c.pn});});
+function mpGroups(e){var g={};Object.keys(e.mp||{}).forEach(function(id){var p=id.split('|').map(decodeURIComponent);var pid=p[1],fr=p[3],k=p[4],key=pid+'\u0001'+fr+'\u0001'+k+'\u0001'+p[2];g[key]=g[key]||{pid:pid,fr:fr,k:k,color:p[2],n:0};g[key].n++;});return Object.keys(g).map(function(x){return g[x];});}
+function rowsFor(J,pid,fr,k){var L0=k.split('|')[0];return J.rows.filter(function(r){return String(r.frame||'').trim()===fr&&(parseInt(r.q&&r.q[pid])||0)>0&&(parse(r.len)-rowDed(J,r).d).toFixed(4)===L0;});}
+function finishHist(P,e){var J=D.jobs.filter(function(x){return x.id===e.lid;})[0],sh={},rec={};
+ if(J)mpGroups(e).forEach(function(g){var rs=rowsFor(J,g.pid,g.fr,g.k);if(!rs.length)return;var key=fkey(rs[0]),per=0;rs.forEach(function(r){per+=parseInt(r.q[g.pid])||0;});var pi=J.profiles.map(function(p){return p.id;}).indexOf(g.pid);
+  sh[key]=(sh[key]||0)+Math.ceil(g.n/Math.max(1,per));rec[key]=rec[key]||[];rec[key].push({pid:g.pid,fr:g.fr,k:g.k,n:g.n,sz:fmt(parseFloat(g.k.split('|')[0])),pn:pi>=0?pname(J.profiles[pi],pi):''});});
  e.cnt={};e.outIds=[];e.rmRec=null;
  if(J){J.pq=J.pq||{};J.out=J.out||[];
   if(e.redo){var ri=J.out.map(function(x){return x.id;}).indexOf(e.redo);if(ri>=0)e.rmRec=J.out.splice(ri,1)[0];}
-  Object.keys(e.it||{}).forEach(function(k){var q=e.it[k];if(mf[k]){var rec={id:uid(),key:k,q:q,items:mf[k]};J.out.push(rec);e.outIds.push(rec.id);}else{J.pq[k]=String((parseInt(pqv(J,k))||0)+q);e.cnt[k]=q;}});}
+  Object.keys(e.it||{}).forEach(function(k){var q=e.it[k],sf=Math.min(q,sh[k]||0);
+   if(sf>0){var rc={id:uid(),key:k,short:sf,items:rec[k],ord:Date.now()};J.out.push(rc);e.outIds.push(rc.id);}
+   if(q-sf>0){J.pq[k]=String((parseInt(pqv(J,k))||0)+q-sf);e.cnt[k]=q-sf;}});}
  e.bu=[];if(J&&e.tb)Object.keys(e.tb).forEach(function(pid){var p=J.profiles.filter(function(x){return x.id===pid;})[0];if(!p)return;var t=e.tb[pid];if(typeof t==='number')t={'':t};
   Object.keys(t).forEach(function(c){var hb=barsHolder(J,p,c),h=hb.p,hcs=colSet(hb.L,h),have=barsFor(h,c,hcs);if(have>0&&t[c]>0){var n=Math.min(have,t[c]);barsSet(h,c,hcs,String(have-n));e.bu.push({lid:hb.L.id,pid:h.id,c:c,n:n});}});});
  e.st='done';e.dt=Date.now();}
@@ -1183,11 +1208,11 @@ function buildSheet(J,plans){
   plans.forEach(function(pl,i){var rr0=find(pl,r);if(!rr0)return;
    colorSplit(rr0).forEach(function(cs){var rr=cs.sub;
     var groups=groupsFor(pl,rr,' \u2013 ',plab(J,i,pl));
-    var blocks=blocksHTML(groups,rr);
+    var blocks=blocksHTML(groups,rr,r+'|'+pl.pid+'|'+encodeURIComponent(cs.c||''));
     var errs=warnHTML(rr);
     html+='<section class="pp">'+head(r,pname(J.profiles[i],i)+(cs.c?' \u2013 '+cs.c:''))+errs+'<div class="tubes">'+blocks+'</div></section>';});});
  });
- sh.innerHTML=html;
+ sh.innerHTML=html;applyMarks();
 }
 function makePDF(J){
  var lib=window.jspdf;if(!lib||!lib.jsPDF)throw new Error('no pdf library');
@@ -1522,6 +1547,7 @@ document.addEventListener('change',function(e){
   else{rd.onload=function(){importRows(textRows(String(rd.result)));};rd.readAsText(f);}}
 });
 document.addEventListener('click',function(e){
+ var mi=e.target.closest&&e.target.closest('i[data-m]');if(mi&&MARKS&&document.body.classList.contains('mm')){var mid=mi.getAttribute('data-m');if(MARKS[mid])delete MARKS[mid];else MARKS[mid]=1;mi.classList.toggle('mi',!!MARKS[mid]);save();return;}
  var b=e.target.closest('button[data-act]');if(!b)return;var a=b.dataset.act,J=jobFor(b),d=b.dataset;
  if(a==='newJob'){var np={id:'P'+uid(),kind:'proj',name:'',rows:[],t:Date.now()};D.jobs.push(np);D.pj=np.id;D.path=[];D.cur=null;D.view='all';draw();var ti=document.querySelector('.title');if(ti)ti.focus();}
  else if(a==='delHist'){if(!b.dataset.armed){slideArm(b);}
@@ -1530,15 +1556,15 @@ document.addEventListener('click',function(e){
  else if(a==='undoHist'){if(!b.dataset.armed){slideArm(b,'Slide to move back to in process');}
   else{var PU=proj(d.pid),hu=PU&&PU.hist&&PU.hist.filter(function(x){return x.id===d.hid;})[0];if(hu&&hu.st!=='proc'){reverseHist(hu);if(hu.rmRec){var JU=D.jobs.filter(function(x){return x.id===hu.lid;})[0];if(JU){JU.out=JU.out||[];JU.out.push(hu.rmRec);}}hu.st='proc';hu.ord=Date.now();delete hu.cnt;delete hu.outIds;delete hu.rmRec;delete hu.dt;save();draw();}}}
  else if(a==='clrOnly'){if(J){J.only=null;J.redo=null;J.fq={};save();draw();}}
- else if(a==='mkOut'){var RC=(J.out||[]).filter(function(x){return x.id===d.oid;})[0];if(RC){J.fq={};J.fq[RC.key]={1:String(RC.q)};J.only={};RC.items.forEach(function(x){J.only[x.id]=true;});J.redo=RC.id;MK=true;save();draw();window.scrollTo(0,0);}}
- else if(a==='moveHist'){var PA=procAll(),ix2=PA.map(function(x){return x.h.id;}).indexOf(d.hid),jx=ix2+parseInt(d.dir);if(ix2>=0&&jx>=0&&jx<PA.length){var tmp=PA[ix2];PA[ix2]=PA[jx];PA[jx]=tmp;PA.forEach(function(x,n){x.h.ord=n+1;});save();draw();}}
- else if(a==='missOpen'){MO[d.hid]=!MO[d.hid];draw();}
- else if(a==='openHist'){RPB=!!d.hid;var HL=D.jobs.filter(function(x){return x.id===d.lid;})[0];if(HL){D.pj=HL.pj;D.path=pathOf(HL);D.cur=HL.id;D.view='all';MK=true;
-  var P4=proj(HL.pj),he4=d.hid&&P4&&P4.hist?P4.hist.filter(function(x){return x.id===d.hid;})[0]:null,hk=he4&&he4.it?Object.keys(he4.it):[];
-  if(isSec(HL)||hk.length){HL.fq={};hk.forEach(function(k4){HL.fq[k4]={1:String(he4.it[k4])};});}
-  if(he4){HL.only=he4.only?he4.only.reduce(function(o,k){o[k]=true;return o;},{}):null;HL.redo=he4.redo||null;}
-  draw();window.scrollTo(0,0);
-  if(d.hid&&hk.length&&document.getElementById('sheet').innerHTML){REPRINT=true;var pdfb4=document.getElementById('pdfbtn');if(pdfb4)pdfb4.style.display='';var pm4=document.getElementById('pvmsg');if(pm4)pm4.textContent='Reprint of a list you already printed. To print, use your browser\'s Print option.';document.body.classList.add('pv');window.scrollTo(0,0);}}}
+ else if(a==='mkOut'){var MJ=D.jobs.filter(function(x){return x.id===d.lid;})[0],RC=MJ&&(MJ.out||[]).filter(function(x){return x.id===d.oid;})[0];
+  if(RC){MJ.fq={};MJ.fq[RC.key]={1:String(RC.short||1)};MJ.only={};
+   (RC.items||[]).forEach(function(it){if(it.id){MJ.only[it.id]=true;return;}var rs=rowsFor(MJ,it.pid,it.fr,it.k),left=it.n;rs.forEach(function(r){var cap=(parseInt(r.q[it.pid])||0)*(RC.short||1),t=Math.min(left,cap);if(t>0){MJ.only[r.id+'|'+it.pid]=(MJ.only[r.id+'|'+it.pid]||0)+t;left-=t;}});if(left>0&&rs.length)MJ.only[rs[0].id+'|'+it.pid]=(MJ.only[rs[0].id+'|'+it.pid]||0)+left;});
+   MJ.redo=RC.id;D.pj=MJ.pj;D.path=pathOf(MJ);D.cur=MJ.id;D.view='all';MK=true;save();draw();window.scrollTo(0,0);}}
+ else if(a==='delMiss'){if(!b.dataset.armed){slideArm(b);}else{var DJ=D.jobs.filter(function(x){return x.id===d.lid;})[0];if(DJ){DJ.out=(DJ.out||[]).filter(function(x){return x.id!==d.oid;});save();draw();}}}
+ else if(a==='moveMiss'){var MA=missAll(),mx=MA.map(function(x){return x.r.id;}).indexOf(d.oid),my=mx+parseInt(d.dir);if(mx>=0&&my>=0&&my<MA.length){var tm=MA[mx];MA[mx]=MA[my];MA[my]=tm;MA.forEach(function(x,n){x.r.ord=n+1;});save();draw();}}
+ else if(a==='mbox'){var tbx=b.closest('.tb'),ii=tbx?[].slice.call(tbx.querySelectorAll('i[data-m]')):[],all=ii.every(function(x){return MARKS&&MARKS[x.getAttribute('data-m')];});if(MARKS){ii.forEach(function(x){var id=x.getAttribute('data-m');if(all)delete MARKS[id];else MARKS[id]=1;});applyMarks();save();}}
+ else if(a==='missOpen'){d.mm=1;actOpenHist(d);}
+ else if(a==='openHist'){actOpenHist(d);}
  else if(a==='open'){RPB=false;D.pj=d.id;D.path=[];D.cur=null;D.view='all';draw();window.scrollTo(0,0);}
  else if(a==='home'){RPB=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);}
  else if(a==='up'){RPB=false;MK=false;if(D.cur){D.cur=null;D.path=D.path.slice(0,-1);}else if(D.path.length)D.path=D.path.slice(0,-1);else D.pj=null;draw();window.scrollTo(0,0);}
@@ -1560,7 +1586,7 @@ document.addEventListener('click',function(e){
  else if(a==='syncNow'){doSync();}
  else if(a==='syncOff'){D.sync.url='';syncStatus='';save();draw();}
  else if(a==='gsCopy'){var ta=document.getElementById('gsCode');ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}setSyncMsg(ok?'Script copied.':'Tap the script box, select all, and copy.');}
- else if(a==='pvback'){var wasRP=REPRINT;REPRINT=false;RPB=false;document.body.classList.remove('pv');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(wasRP){MK=false;D.cur=null;D.pj=null;D.path=[];D.view='all';draw();}else if(cur())results();window.scrollTo(0,0);}
+ else if(a==='pvback'){var wasRP=REPRINT;REPRINT=false;RPB=false;MARKS=null;document.body.classList.remove('mm');document.body.classList.remove('pv');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(wasRP){MK=false;D.cur=null;D.pj=null;D.path=[];D.view='all';draw();}else if(cur())results();window.scrollTo(0,0);}
  else if(a==='pdf'){savePDF();}
  else if(a==='addFrame'){var o2=secOf();if(o2){frameList(o2.v,o2.h);var ne={id:'f'+uid(),name:'',q:'1'};o2.v.fn.push(ne);FOPEN={};FOPEN[ne.id]=true;draw();var ni=document.querySelector('[data-frn="'+ne.id+'"]');if(ni)ni.focus();}}
  else if(a==='togFrame'){if(FOPEN[d.fid])delete FOPEN[d.fid];else FOPEN[d.fid]=true;draw();}
