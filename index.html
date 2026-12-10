@@ -1044,7 +1044,8 @@ function relSig(plans,r){
 function actOpenHist(d){RPB=!!d.hid;var HL=D.jobs.filter(function(x){return x.id===d.lid;})[0];if(!HL)return;
  D.pj=HL.pj;D.path=pathOf(HL);D.cur=HL.id;D.view='all';MK=true;
  var P4=proj(HL.pj),he4=d.hid&&P4&&P4.hist?P4.hist.filter(function(x){return x.id===d.hid;})[0]:null,hk=he4&&he4.it?Object.keys(he4.it):[];
- if(isSec(HL)||hk.length){HL.fq={};hk.forEach(function(k4){HL.fq[k4]={1:String(he4.it[k4])};});}
+ var itx=he4&&he4.it;if(he4&&!itx&&he4.fr){itx={};String(he4.fr).split(' \u00b7 ').forEach(function(t){var m=t.match(/^(.*) \u2013 (\d+)$/);if(m){var kk=String(m[1]).trim().toLowerCase();itx[kk]=(itx[kk]||0)+parseInt(m[2]);}});hk=Object.keys(itx);}
+ if(isSec(HL)||hk.length){HL.fq={};hk.forEach(function(k4){HL.fq[k4]={1:String(itx[k4])};});}
  if(he4){var o4=he4.only,m4=null;if(o4){m4={};if(Array.isArray(o4))o4.forEach(function(k){m4[k]=true;});else Object.keys(o4).forEach(function(k){m4[k]=o4[k];});}HL.only=m4;HL.redo=he4.redo||null;}
  var mm=!!(d.mm&&he4&&he4.st==='proc');MARKS=mm?(he4.mp=he4.mp||{}):((he4&&he4.mp)||null);
  draw();window.scrollTo(0,0);
