@@ -350,6 +350,8 @@ function openLeaf(){MK=false;var p=D.path,pj=D.pj,cp=p.length===4,dir=cp?(p[3]==
  if(cp){MK=true;l.fq={};l.only=null;l.redo=null;}
  D.cur=l.id;D.view='all';}
 function cur(){for(var i=0;i<D.jobs.length;i++)if(D.jobs[i].id===D.cur)return D.jobs[i];return null;}
+function rowV(J,r){return J.dir==='v'||(J.dir!=='h'&&!!r&&r.ori==='v');}
+function vmV(J,mi){return !!J&&(J.dir==='v'||!!(mi&&mi.vt));}
 function blankRow(){return{id:uid(),frame:'',len:'',note:'',q:{}};}
 function fkey(r){var f=String(r.frame||'').trim().toLowerCase();return f||('\u0001'+r.id);}
 function isPP(J){return !!J&&(J.dir==='pp'||J.dir==='cov');}
@@ -618,7 +620,7 @@ function planWith(J,pid,classic,extra,lim){
  list.forEach(function(rl){
   var byC={};
   J.rows.forEach(function(r){var L0=parse(r.len),dd=rowDed(J,r),L=L0-dd.d,lab=dd.lab?fmt(L0).replace(/"$/,'')+dd.lab+'"':'',q=per(r)*cnt(r,rl);if(J.only){var ov=J.only[r.id+'|'+pid];if(!ov)q=0;else if(typeof ov==='number')q=ov;}
-   if(!(L>0)||!(q>0))return;var mi=mkOf(r,pid),mk=mi?mi.key:'',ke=kerf*(mi?mi.kf:1),fr=cn[fkey(r)]||'',nt=String(r.note||'').trim(),cc=cd(clrv(J,fkey(r)),clrv(J,fkey(r)));
+   if(!(L>0)||!(q>0))return;var mi=mkOf(r,pid);if(mi&&J.dir!=='v'&&rowV(J,r)){mi.vt=1;mi.key+='|V';}var mk=mi?mi.key:'',ke=kerf*(mi?mi.kf:1),fr=cn[fkey(r)]||'',nt=String(r.note||'').trim(),cc=cd(clrv(J,fkey(r)),clrv(J,fkey(r)));
    for(var i=0;i<q;i++)(byC[cc]=byC[cc]||[]).push({rid:r.id,frame:fr,len:L,mi:mi,mk:mk,k:L.toFixed(4)+'|'+mk+(lab?'|'+lab:''),ig:!!(J.ign&&J.ign[r.id+'|'+pid]),lab:lab,ke:ke,c:L+ke,note:nt,color:cc});});
   var cols=Object.keys(byC).sort(function(x,y){return x===y?0:!x?-1:!y?1:x.localeCompare(y);});
   var shownAll=[],errsAll=[],igAll=[],ntAll=0,smallest=null,gi=0,relaxNeed=[],relaxMiss=false,overMax=null;
@@ -790,7 +792,7 @@ function mitHTML(J,r,ri){
   '<div style="margin-top:6px"><label>Slope angle</label><input inputmode="decimal" enterkeyhint="next" data-mr="'+ri+'" data-ms="'+sd+'" data-mf="y" placeholder="90" value="'+esc(o.y||'')+'"></div></div>';}
  var offs=J.profiles.length>1?'<div class="sl" style="margin-top:8px">Miters apply to</div><div class="row" style="flex-wrap:wrap;gap:6px 14px">'+J.profiles.map(function(p,pi){var off=m.off&&m.off[p.id];
   return '<label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" style="width:20px;height:20px;min-height:0;flex:none" data-moff="'+p.id+'" data-r="'+ri+'"'+(off?'':' checked')+'>'+esc(pname(p,pi))+'</label>';}).join('')+'</div>':'';
- return '<details class="mit"'+(has?' open':'')+'><summary>Miters (optional)'+(has?' · set':'')+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+end('L',J.dir==='v'?'Top end':'Left end')+end('R',J.dir==='v'?'Bottom end':'Right end')+'</div><div class="note" style="margin:4px 0 0">90 = square. Type 45 or -45 to miter; the sign sets which way the long point goes. An angle over 90, like 132, leans the other way (same as -48).</div><div class="mprev" data-mprev="'+ri+'" style="margin-top:8px">'+mprevHTML(r,J.dir==='v')+'</div>'+offs+'</details>';
+ return '<details class="mit"'+(has?' open':'')+'><summary>Miters (optional)'+(has?' · set':'')+'</summary>'+((J.dir!=='v'&&J.dir!=='h')?'<div class="sl" style="margin-top:6px">This size is a</div><div class="seg" style="margin-bottom:8px"><button data-act="oriSet" data-r="'+ri+'" data-v="v" class="'+(r.ori==='v'?'on':'')+'">Vertical</button><button data-act="oriSet" data-r="'+ri+'" data-v="h" class="'+(r.ori==='v'?'':'on')+'">Horizontal</button></div>':'')+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+end('L',rowV(J,r)?'Top end':'Left end')+end('R',rowV(J,r)?'Bottom end':'Right end')+'</div><div class="note" style="margin:4px 0 0">90 = square. Type 45 or -45 to miter; the sign sets which way the long point goes. An angle over 90, like 132, leans the other way (same as -48).</div><div class="mprev" data-mprev="'+ri+'" style="margin-top:8px">'+mprevHTML(r,rowV(J,r))+'</div>'+offs+'</details>';
 }
 function ddOne(J,k){return String(J['dd'+k]||'').trim().replace(/^[-\u2212\u2013]\s*/,'');}
 var DDW='Both deductions are ticked on this size. Both will be taken off. Untick one if that is not what you want.';
@@ -805,7 +807,7 @@ function ppMatch(J,r0,nm0){var nm=String(nm0||(r0&&r0.frame)||'').trim();
  if(!vs.length&&!hs.length){J.ppNote='No sizes found for frame "'+nm+'" in the curtain wall frames.';return;}
  var nmC=String((vs[0]||hs[0]).frame||nm).trim();
  [[vs,false],[hs,true]].forEach(function(g){g[0].forEach(function(src){
-  var row={id:uid(),frame:nmC,len:src.len,note:'',q:{}};if(src.m&&(src.m.L||src.m.R))row.m=JSON.parse(JSON.stringify(src.m));
+  var row={id:uid(),frame:nmC,len:src.len,note:'',q:{}};if(!g[1])row.ori='v';if(src.m&&(src.m.L||src.m.R))row.m=JSON.parse(JSON.stringify(src.m));
   if(g[1]&&dd[0])row.d0=true;
   if(one){var vals=Object.keys(src.q||{}).map(function(p){return parseInt(src.q[p])||0;}).filter(function(n){return n>0;});
    if(vals.length&&vals.every(function(n){return n===vals[0];}))row.q[J.profiles[0].id]=String(vals[0]);
@@ -1106,7 +1108,7 @@ function blocksHTML(groups,rr,mpre){
     var c=g.tubes.length,title=g.title;
     return '<div class="tb"><div class="tt">'+title+(mpre?' <button class="mbtn" data-act="mbox" type="button">Mark whole box missing</button>':'')+'</div>'+diagHTML(g,rr.md)+mergeLines(g).map(function(L){
      var nt=qtyNote(L,c);
-     return '<div class="ck">'+(hz?'<span class="lc"><span class="lt"><b>'+(L.lab||fmt(L.len))+'</b><span class="wi"></span></span></span>':'<b>'+(L.lab||fmt(L.len))+'</b>')+'<span class="qt">'+L.total+(L.total===1?' pc':' pcs')+(nt?'<small>'+nt+'</small>':'')+'</span><span class="bxs'+(L.frames.length===1&&!L.frames[0].frame?' nl':'')+'">'+L.frames.map(function(x){var nl=L.frames.length===1&&!x.frame;return '<span class="fg">'+(nl?'':'<em>'+esc(x.frame)+' x'+x.count+'</em>')+'<span class="bx">'+(mpre?boxesM(x.count,mpre+'|'+encodeURIComponent(x.frame)+'|'+encodeURIComponent(L.key)):boxes(x.count))+'</span></span>';}).join('')+'</span></div>'+exHTML(L,cj&&cj.dir==='v');}).join('')+'</div>';}).join('');
+     return '<div class="ck">'+(hz?'<span class="lc"><span class="lt"><b>'+(L.lab||fmt(L.len))+'</b><span class="wi"></span></span></span>':'<b>'+(L.lab||fmt(L.len))+'</b>')+'<span class="qt">'+L.total+(L.total===1?' pc':' pcs')+(nt?'<small>'+nt+'</small>':'')+'</span><span class="bxs'+(L.frames.length===1&&!L.frames[0].frame?' nl':'')+'">'+L.frames.map(function(x){var nl=L.frames.length===1&&!x.frame;return '<span class="fg">'+(nl?'':'<em>'+esc(x.frame)+' x'+x.count+'</em>')+'<span class="bx">'+(mpre?boxesM(x.count,mpre+'|'+encodeURIComponent(x.frame)+'|'+encodeURIComponent(L.key)):boxes(x.count))+'</span></span>';}).join('')+'</span></div>'+exHTML(L,vmV(cj,L.mi));}).join('')+'</div>';}).join('');
 }
 function relSig(plans,r){
  return plans.map(function(pl){var rr=pl.rels.filter(function(x){return x.rel===r;})[0];return rr?rr.bins.map(function(b){return(b.drop?'d':'n')+b.cuts.map(function(c){return c.k;}).join(',');}).join(';'):'';}).join('#');
@@ -1379,7 +1381,7 @@ function makePDF(J){
   var nl=[];fc.forEach(function(x){if(x.notes&&x.notes.length)nl.push((x.frame?x.frame+': ':'')+x.notes.join(' / '));});
   doc.setFont('helvetica','bold');doc.setFontSize(9);
   var nlines=[];nl.forEach(function(t){doc.splitTextToSize(A(t),CW-16).forEach(function(q){nlines.push(q);});});
-  var xh=(L.mi?Math.ceil(mgeo(L.mi,J.dir==='v').h*0.8)+4:0)+nlines.length*11+(nlines.length?2:0);
+  var xh=(L.mi?Math.ceil(mgeo(L.mi,vmV(J,L.mi)).h*0.8)+4:0)+nlines.length*11+(nlines.length?2:0);
   return{len:A(L.lab||fmt(L.len)),wb:wb,qty:L.total,note:note,items:items,lw:lw,h0:h0,ex:xh?{mi:L.mi,notes:nlines}:null,h:h0+xh};
  }
  function drawTable(title,head,rows,W){
@@ -1462,7 +1464,7 @@ function makePDF(J){
     L.items.forEach(function(it){var ry=ly+2+it.row*RH;
      if(it.t==='l'){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(it.text,x+8+LW+QW,ry+10);}
      else{doc.setLineWidth(.8);doc.rect(x+8+LW+QW+L.lw+it.col*ST,ry+2,BS,BS);}});
-    if(L.ex){var ey=ly+L.h0;if(L.ex.mi){drawMiter(L.ex.mi,x+8,ey+1,J.dir==='v');ey+=Math.ceil(mgeo(L.ex.mi,J.dir==='v').h*0.8)+4;}
+    if(L.ex){var ey=ly+L.h0;if(L.ex.mi){drawMiter(L.ex.mi,x+8,ey+1,vmV(J,L.ex.mi));ey+=Math.ceil(mgeo(L.ex.mi,vmV(J,L.ex.mi)).h*0.8)+4;}
      doc.setFont('helvetica','bold');doc.setFontSize(9);L.ex.notes.forEach(function(t){doc.text(t,x+8,ey+9);ey+=11;});}
     ly+=L.h;
    }
@@ -1595,7 +1597,7 @@ document.addEventListener('input',function(e){
  if(d.jn){J.name=t.value;results();save();}
  else if(d.ps){J.profiles.forEach(function(p){if(p.id===d.ps)p.stock=t.value;});results();save();}
  else if(d.pb){J.profiles.forEach(function(p){if(p.id===d.pb)barsSet(p,d.pbc||'',colSet(J,p),t.value);});results();save();}
- else if(d.mr!==undefined){var rm=J.rows[+d.mr];if(!rm)return;rm.m=rm.m||{};rm.m.v2=1;rm.m[d.ms]=rm.m[d.ms]||{};rm.m[d.ms][d.mf]=t.value;var dt=t.closest('details'),pv=dt?dt.querySelector('.mprev'):null;if(pv)pv.innerHTML=mprevHTML(rm,J.dir==='v');results();save();}
+ else if(d.mr!==undefined){var rm=J.rows[+d.mr];if(!rm)return;rm.m=rm.m||{};rm.m.v2=1;rm.m[d.ms]=rm.m[d.ms]||{};rm.m[d.ms][d.mf]=t.value;var dt=t.closest('details'),pv=dt?dt.querySelector('.mprev'):null;if(pv)pv.innerHTML=mprevHTML(rm,rowV(J,rm));results();save();}
  else if(d.s){J[d.s]=t.value;if(d.s==='dd0'||d.s==='dd1'){var kk=d.s.slice(2),vv=ddOne(J,kk);[].forEach.call(document.querySelectorAll('[data-ddw="'+kk+'"]'),function(w){w.style.display=vv?'flex':'none';var tx=w.querySelector('[data-ddt]');if(tx)tx.textContent='-'+ddLab(J,kk);});}results();save();}
  else if(d.pnum){J.profiles.forEach(function(p,i){if(p.id===d.pnum){p.pn=t.value;var ls=document.querySelectorAll('[data-lbl="'+p.id+'"]');for(var x=0;x<ls.length;x++)ls[x].textContent=pname(p,i);}});var dw=document.querySelector('[data-pdw="'+J.id+'"]');if(dw)dw.textContent=dupPN(J);results();save();}
  else if(d.pn){J.profiles.forEach(function(p,i){if(p.id===d.pn){p.name=t.value;
@@ -1676,6 +1678,7 @@ document.addEventListener('click',function(e){
  else if(a==='ppNoteX'){if(J){J.ppNote='';save();draw();}}
  else if(a==='addRow'){J.rows.push(blankRow());draw();var ls=document.querySelectorAll('[data-f="frame"]');if(ls.length)ls[ls.length-1].focus();}
  else if(!J)return;
+ else if(a==='oriSet'){var ro=J.rows[+d.r];if(ro){if(d.v==='v')ro.ori='v';else delete ro.ori;save();draw();var dm=document.querySelectorAll('[data-jid="'+J.id+'"] details.mit, details.mit');}}
  else if(a==='mflip'){var rf=J.rows[+d.r];if(rf){rf.m=rf.m||{};rf.m[d.ms]=rf.m[d.ms]||{};rf.m[d.ms][d.mf]=d.v;var sb=b.parentNode.querySelectorAll('button');for(var bi=0;bi<sb.length;bi++)sb[bi].classList.toggle('on',sb[bi]===b);results();save();}}
  else if(a==='ignTrim'||a==='ignOff'){J.ign=J.ign||{};String(d.rids||'').split(',').forEach(function(id){if(!id)return;if(a==='ignTrim')J.ign[id+'|'+d.pid]=1;else delete J.ign[id+'|'+d.pid];});PC=null;results();save();}
  else if(a==='ovrOn'){OVR[J.id+'|'+d.pid]=true;results();}
