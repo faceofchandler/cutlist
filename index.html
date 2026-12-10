@@ -456,7 +456,7 @@ function mgeo(mi,vert){
  if(hasX&&hasY){ye=view(false,ty,sl);ye=view(true,ye+7,cl);}
  else if(hasY)ye=view(false,ty,sl);
  else ye=view(true,ty,cl);
- T.push({x:x0,y:ye+9,a:'s',t:(hasX&&!hasY?'top view, dotted = screw spline side':'dotted = screw spline, faces you'),sm:1});
+ T.push({x:x0,y:ye+9,a:'s',t:(hasX&&!hasY?'top view, dotted = tongue side':'dotted = tongue, faces you'),sm:1});
  var res={polys:P,dots:D2,dashes:DS,texts:T,w:170,h:Math.ceil(ye+13)};
  if(!vert)return res;
  var sc=0.75,vw=Math.ceil((ye-2)*sc)+6,LX=vw+6;
@@ -768,7 +768,7 @@ function rowHTML(J,r,ri,hf){
  '</div>'+mitHTML(J,r,ri);
 }
 function mprevHTML(r,vert){var mm=mkOf({m:{L:(r.m||{}).L,R:(r.m||{}).R}},'');
- return mm?msvg(mm,vert,true)+'<div class="note" style="margin:2px 0 0">Preview as it prints, seen from the screw spline side.</div>':'<div class="note" style="margin:6px 0 0">Type an angle (90 = square, 45 or -45 to miter) to see a preview.</div>';}
+ return mm?msvg(mm,vert,true)+'<div class="note" style="margin:2px 0 0">Preview as it prints, seen from the tongue side.</div>':'<div class="note" style="margin:6px 0 0">Type an angle (90 = square, 45 or -45 to miter) to see a preview.</div>';}
 function mitHTML(J,r,ri){
  var m=r.m||{},has=['L','R'].some(function(sd){var o=m[sd]||{};return(String(o.x||'').trim()!==''&&num(o.x,90)!==90)||(String(o.y||'').trim()!==''&&num(o.y,90)!==90);});
  function end(sd,lab){var o=m[sd]||{};
