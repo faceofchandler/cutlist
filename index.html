@@ -131,7 +131,7 @@ body.pv #sheet{display:block;max-width:820px;margin:0 auto;padding:12px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;color:var(--ink);min-height:44px}
 .tile b{display:block;font:700 26px "Barlow Semi Condensed",Barlow,sans-serif}.tile span{font-size:12px;color:var(--mute)}.tile.bad b{color:var(--bad)}
-.pg{height:8px;background:var(--card2);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;margin:8px 0 6px}.pg i{display:block;background:var(--segb)}.pg i+i{background:var(--drop)}
+.pg{height:8px;background:var(--card2);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;margin:8px 0 6px}.pg i{display:block}.pg i.pg-g{background:#4fa36a}.pg i.pg-y{background:#e8a550}.pg i.pg-r{background:#c4545e}
 .jobs .card .grow2{flex:1;min-width:0}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--hdr);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabbar button{border:0;background:transparent;color:var(--mute);font:600 12px Barlow,sans-serif;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
@@ -707,8 +707,9 @@ function printedHTML(){
 function jumpTo(id){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
 window.jumpTo=jumpTo;
 function jobProg(pj){var o=projStats(pj),c=0,t=0,ip=0;['v','h','pp','cov'].forEach(function(k){c+=o[k][0];t+=o[k][1];ip+=o[k][2];});
- if(!t)return '';var a=Math.min(100,c/t*100),b=Math.min(100-a,ip/t*100);
- return '<div class="pg" aria-hidden="true"><i style="width:'+a.toFixed(1)+'%"></i><i style="width:'+b.toFixed(1)+'%"></i></div>';}
+ if(!t)return '<div class="pg" aria-hidden="true"></div>';
+ var g=Math.min(100,c/t*100),y=Math.min(100-g,ip/t*100),r=Math.max(0,100-g-y);
+ return '<div class="pg" aria-hidden="true">'+(g>0?'<i class="pg-g" style="width:'+g.toFixed(2)+'%"></i>':'')+(y>0?'<i class="pg-y" style="width:'+y.toFixed(2)+'%"></i>':'')+(r>0.001?'<i class="pg-r" style="width:'+r.toFixed(2)+'%"></i>':'')+'</div>';}
 function homeHTML(){
  var ps=D.jobs.filter(function(j){return j.kind==='proj';}),np=0;
  D.jobs.forEach(function(p){if(p.kind==='proj'&&p.hist)p.hist.forEach(function(h){if(h.st==='proc')np++;});});
