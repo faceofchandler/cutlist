@@ -35,23 +35,7 @@ textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(-
 <div class="bar" id="bar" style="display:none"><div class="in row"><div class="grow" id="bt"></div><button class="p" id="bb">Review delivery</button></div></div>
 <script>
 var SYS={cw:'Curtain wall',sf:'Storefront'},SEC={ext:'Exterior',int:'Interior'};
-var PPW={'46 3/8"':'43 1/8" HZ-1/8"','58 1/2"':'55 1/4" HZ-1/8"','34 1/2"':'31 1/4"','70 7/8"':'67 5/8" HZ-1/4"'};
-function B(n,q,cut,dl,ht,bays,k){
- var dl_=bays.map(function(w,i){var p=[];if(k==='sf'){p.push([1,'172010 Head']);p.push([1,'172044 Sill']);}else{p.push([2,'171213 Head / Sill']);if(k==='cwi')p.push([1,'171262 Intermediate']);}return{w:w,p:p,pp:(k!=='sf'&&PPW[w])?[PPW[w],1,'171290 Pressure plate']:null};});
- var g={},pp=[];dl_.forEach(function(d){if(!d.pp)return;var kk=d.pp[0];if(!g[kk]){g[kk]=[kk,0,d.pp[2]];pp.push(g[kk]);}g[kk][1]++;});
- if(k!=='sf')pp.push([ht,dl_.length+1,'171292 Pressure plate vertical']);
- return{n:n,q:q,cut:cut,dl:dl,ht:ht,dlos:dl_,pp:pp,cov:[]};}
-var MOCK=[
-{id:'j1',name:'Riverside Medical',d:{
- cw:{ext:[B('CW1',10,4,0,'96 1/8"',['46 3/8"','46 3/8"','58 1/2"','46 3/8"'],'cwi'),
-          B('CW2',6,6,0,'120 1/4"',['70 7/8"','70 7/8"','34 1/2"'],'cw'),
-          B('CW3',4,0,0,'96 1/8"',['34 1/2"','34 1/2"'],'cw'),
-          B('CW4',2,2,0,'96 1/8"',['25"','37"','35"','24"','15"'],'cw')],
-     int:[B('CW1',10,10,2,'96 1/8"',['46 3/8"','46 3/8"','58 1/2"','46 3/8"'],'cwi')]},
- sf:{ext:[B('SF1',8,8,3,'84 1/2"',['35 5/8"','35 5/8"','35 5/8"'],'sf'),
-          B('SF2',3,1,0,'96"',['71 3/4"','35 7/8"'],'sf')],int:[]}}},
-{id:'j2',name:'Oak Street Clinic',d:{cw:{ext:[B('CW1',4,4,0,'108"',['58 1/2"','58 1/2"'],'cw')],int:[]},sf:{ext:[],int:[]}}}];
-var JOBS=MOCK;
+var JOBS=[],SRC='';
 
 function gcd(a,b){return b?gcd(b,a%b):a;}
 function parseIn(s){s=String(s==null?'':s).trim().replace(/\s*("|”|″|in)$/i,'').trim();if(!s)return NaN;var m=s.match(/^(?:(\d+)[\s-]+)?(\d+)\/(\d+)$/);if(m)return (m[1]?+m[1]:0)+(+m[2])/(+m[3]);var n=Number(s);return isFinite(n)?n:NaN;}
@@ -81,8 +65,8 @@ var REMOTE={},LASTSYNC='',SYNMSG='';
 function localJobs(){var D=null;try{D=JSON.parse(localStorage.getItem('cutopt-v2'));}catch(e){}return D&&D.jobs?D.jobs:[];}
 function syncUrl(){var u='';try{var D=JSON.parse(localStorage.getItem('cutopt-v2'));u=(D&&D.sync&&D.sync.url)||'';}catch(e){}if(!u)try{u=localStorage.getItem('fb-sync-url')||'';}catch(e){}return u;}
 function mergedJobs(){var m={};Object.keys(REMOTE).forEach(function(k){m[k]=REMOTE[k];});localJobs().forEach(function(j){var r=m[j.id];if(!r||(j.t||0)>=(r.t||0))m[j.id]=j;});return Object.keys(m).map(function(k){return m[k];});}
-function refreshJobs(){var real=buildJobs(mergedJobs());if(real.length){JOBS=real;SRC='real';}else{JOBS=MOCK;SRC='mock';}
- var el=document.getElementById('src');if(el){if(SRC==='real'){el.style.display='none';el.innerHTML='';}else{el.style.display='';el.className='banner';el.innerHTML='<b>Sample data.</b> No jobs with frames found yet, so this is made-up sample data. Open the cut list app on this device, or paste the sync link below.';}}
+function refreshJobs(){var real=buildJobs(mergedJobs());JOBS=real;SRC=real.length?'real':'none';
+ var el=document.getElementById('src');if(el){if(SRC==='real'){el.style.display='none';el.innerHTML='';}else{el.style.display='';el.className='banner';el.innerHTML='<b>No jobs yet.</b> A job shows up here once it has at least one frame in the verticals list of the cut list app. Open this page on the device where you use the cut list app, or paste the sync link below.';}}
  var sr=document.getElementById('synrow');if(sr){var su=syncUrl(),st;
   if(su)st=SYNMSG?esc(SYNMSG):(LASTSYNC?'Synced '+esc(LASTSYNC):'Not synced yet');else st='Not syncing';
   sr.innerHTML='<div class="sm" style="text-align:right;margin:-2px 0 8px">'+st+(su?' · <a href="#" data-g="resync" style="color:var(--acc);font-weight:600;text-decoration:none">Refresh</a>':'')+'</div>'+(su?'':'<div class="row" style="margin:0 0 8px"><input id="synu" placeholder="Paste the Google link the cut list app uses" class="grow"><button data-g="synsave">Save</button></div>');}}
