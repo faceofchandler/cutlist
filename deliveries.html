@@ -1,38 +1,41 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Frame Boss 5000 – Deliveries (prototype)</title>
-<meta name="claude:search" content="A clickable mock-up of a delivery list tool for curtain wall and storefront frames. Pick a job, then curtain wall or storefront, exterior or interior, choose cut frames and mark each built or loose, and review a delivery list. All names and sizes are made up.">
+<title>Frame Boss 5000 – Deliveries</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<meta name="claude:search" content="Frame Boss 5000 deliveries: build a delivery list from the frames, pressure plates and covers in your cut list jobs.">
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--line:#dcdad3;--acc:#1f5f8b;--accb:#e6f0f7;--ok:#2d7a3e;--warn:#b25b00}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#212120;--ink:#ecebe7;--mut:#a09f99;--line:#383835;--acc:#6db3e0;--accb:#1e2e3a;--ok:#6fcf86;--warn:#f0a050}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-variant-numeric:tabular-nums}
-.w{max-width:620px;margin:0 auto;padding:12px 12px 90px}
-h1{font-size:21px;margin:6px 0 2px}h3{font-size:13px;margin:14px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.banner{background:#fff3cd;color:#5c4400;border:1px solid #e6cf7a;border-radius:10px;padding:7px 11px;font-size:12.5px;margin-bottom:8px}
+:root{--bg:#1a1c1f;--card:#23262a;--card2:#2a2d31;--ink:#ebe7e3;--mut:#aaa39c;--line:#383c42;--acc:#8f1f27;--accb:#4a1d23;--link:#f19aa1;--hdr:#121416;--ok:#6fcf97;--warn:#e8a85a;--bad:#ff8f86;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 Barlow,system-ui,-apple-system,Segoe UI,sans-serif;font-variant-numeric:tabular-nums}
+main.w,.w{max-width:760px;margin:0 auto;padding:14px 12px 110px}
+h1,h3{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;letter-spacing:.2px}h1{font-size:28px;font-weight:700;margin:6px 0 2px}h3{font-size:17px;font-weight:600;margin:18px 0 6px;color:var(--ink)}
+.banner{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:8px}
 .banner.ok{background:var(--accb);color:var(--ink);border-color:var(--line)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
 .row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}
-.nm{font-weight:650}.sm{font-size:12.5px;color:var(--mut)}
-button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
-button.p{background:var(--acc);border-color:var(--acc);color:#fff}@media (prefers-color-scheme:dark){button.p,.seg button.on{color:#111}}
+.nm{font:600 18px "Barlow Semi Condensed",Barlow,sans-serif}.sm{font-size:12.5px;color:var(--mut)}
+button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-height:42px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 button:disabled{opacity:.4}
-.back{border:0;background:none;color:var(--acc);padding:6px 0;font-weight:600}
+.back{border:0;background:none;color:var(--link);padding:6px 0;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 14px}.seg button.on{background:var(--acc);color:#fff}
 .step{display:inline-flex;align-items:center;gap:6px}.step button{padding:4px 12px;font-size:18px;line-height:1}.step b{min-width:26px;text-align:center}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}th,td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:12px}td.n,th.n{text-align:right}tr:last-child td{border:0}
-.sz{display:inline-block;background:var(--accb);border-radius:8px;padding:2px 9px;margin:2px 4px 0 0;font-weight:650}
+.sz{display:inline-block;background:var(--accb);border-radius:8px;padding:2px 9px;margin:2px 4px 0 0;font-weight:650}.nb{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:11px 12px;margin-bottom:10px;color:var(--ink);min-height:62px}.nb b{display:block;font:600 17px "Barlow Semi Condensed",Barlow,sans-serif;line-height:1.15}.nb span{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.sysg{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-top:4px}.sysg h3{margin:4px 0 8px}.jobs{display:block}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--hdr);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px)}.tabbar button,.tabbar a{border:0;background:transparent;color:var(--mut);font:600 12px Barlow,sans-serif;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;border-radius:0}.tabbar svg{width:22px;height:22px}.tabbar .on{color:var(--link)}
+@media screen and (min-width:900px){main.w,.w{max-width:1180px;padding:18px 24px 110px}.jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.jobs>.card{margin-bottom:0}.sysg{gap:28px}.syc{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-items:start}.syc h3{grid-column:1/-1}.syc .nb{margin-bottom:0;height:100%}.syc>.sm{grid-column:1/-1}.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}}
 .off{opacity:.5}.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px}
 .bar .in{max-width:620px;margin:0 auto}.tag{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut)}
-input[type=checkbox]{width:22px;height:22px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
 .sheet{background:#fff;color:#000;border:1px solid var(--line);border-radius:6px;padding:16px;font:12pt/1.35 Arial,Helvetica,sans-serif}
 .sheet *{color:#000}.sheet .sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:10px}.sheet .sh b{font-size:14pt}.sheet .sh span{font-size:10pt}
 .sheet h4{margin:14px 0 4px;font-size:12pt;border-bottom:1px solid #000}.sheet .ck{display:flex;align-items:flex-start;gap:10px;font-size:13pt;padding:4px 0}.sheet .ck i{width:1em;height:1em;border:1.5px solid #000;display:inline-block;flex:none;margin-top:3px}
 .sheet .ck span{font-size:11pt}.sheet .none{font-size:11pt}
 input[type=text],input[type=date],input[type=time],input:not([type]){width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
-@media print{body{background:#fff}.banner,.noprint,.bar{display:none!important}.w{padding:0;max-width:none}.sheet{border:0;padding:0}}
-</style></head><body><div class="w"><div style="margin:2px 0 8px"><a href="./" style="color:var(--acc);font-weight:600;text-decoration:none">‹ Back to Frame Boss 5000</a></div><div class="banner" id="src"></div><div id="synrow"></div><div id="app"></div></div>
-<div class="bar" id="bar" style="display:none"><div class="in row"><div class="grow" id="bt"></div><button class="p" id="bb">Review delivery</button></div></div>
+@media print{body{background:#fff}.banner,.noprint,.bar,.tabbar{display:none!important}.w{padding:0;max-width:none}.sheet{border:0;padding:0}}
+</style></head><body><div class="w"><div style="margin:2px 0 8px"><a href="./" style="color:var(--link);font-weight:600;text-decoration:none">‹ Back to Frame Boss 5000</a></div><div class="banner" id="src"></div><div id="synrow"></div><div id="app"></div></div>
+<nav class="tabbar noprint" id="tabbar" aria-label="Navigation"></nav>
 <script>
 var SYS={cw:'Curtain wall',sf:'Storefront'},SEC={ext:'Exterior',int:'Interior'};
 var JOBS=[],SRC='';
@@ -45,7 +48,7 @@ function sizeLab(J,r){var n=parseIn(r.len);var lab=isNaN(n)?String(r.len||''):fm
 function pLab(p,i){var a=String(p.pn||'').trim(),b=String(p.name||'').trim();return a&&b?a+' '+b:(a||b||('Profile '+(i+1)));}
 function fkeyR(r){var f=String(r.frame||'').trim().toLowerCase();return f||('\u0001'+r.id);}
 function buildJobs(all){var out=[];
- all.filter(function(p){return p.kind==='proj';}).forEach(function(P){
+ all.filter(function(p){return p.kind==='proj'&&!p.arch;}).forEach(function(P){
   var L=all.filter(function(j){return j.pj===P.id&&j.sys&&j.sec&&j.sec!=='door'&&j.dir;});
   function find(sy,se,d){return L.filter(function(j){return j.sys===sy&&j.sec===se&&j.dir===d;})[0];}
   var job={id:P.id,name:P.name||'Untitled job',d:{cw:{ext:[],int:[]},sf:{ext:[],int:[]}}},any=false;
@@ -91,11 +94,12 @@ function tot(j){var c=0;for(var s in j.d)for(var e in j.d[s])j.d[s][e].forEach(f
 function count(){var n=0;for(var k in S.sel){var x=S.sel[k];n+=nd(x);LK.forEach(function(L){if(x.t[L.k])n++;});}return n;}
 function view(){
  var j=S.j&&JOBS.filter(function(x){return x.id===S.j;})[0],h='';
- if(S.v==='jobs'){h+='<h1>Jobs</h1><div class="sm">From the cut list app</div>'+JOBS.map(function(j){return '<div class="card row"><div class="grow"><div class="nm">'+j.name+'</div><div class="sm">'+tot(j)+' frames</div></div><button data-g="job" data-id="'+j.id+'">Open</button></div>';}).join('');}
- else if(S.v==='job'){h+=bk('jobs','All jobs')+'<h1>'+j.name+'</h1>'+Object.keys(SYS).map(function(s){var n=0;for(var e in j.d[s])j.d[s][e].forEach(function(f){n+=f.q;});return nav('sys',s,SYS[s],n+' frames');}).join('');}
- else if(S.v==='sys'){h+=bk('job',j.name)+'<h1>'+SYS[S.s]+'</h1>'+Object.keys(SEC).map(function(e){var n=0;frames(j,S.s,e).forEach(function(f){n+=f.q;});return nav('sec',e,SEC[e],n+' frames');}).join('');}
- else if(S.v==='sec'){h+=bk('sys',SYS[S.s])+'<h1>'+SYS[S.s]+' – '+SEC[S.e]+'</h1>'+nav('frames','','Cut frames',frames(j,S.s,S.e).filter(function(f){return avail(f)>0;}).length+' with cut frames')+(S.s==='cw'?LK.map(function(L){var fs=frames(j,S.s,S.e),n=fs.filter(function(f){return fl(f,L.k).length&&f.cut>0;}).length;return nav(L.k,'',L.t,n+' with '+L.t.toLowerCase());}).join(''):'');}
- else if(S.v==='frames'){h+=bk('sec',SEC[S.e])+'<h1>Cut frames</h1><div class="sm">'+SYS[S.s]+' – '+SEC[S.e]+'. Set how many of each frame to send. Frames with 1 or 2 DLOs start as built; frames with 3 or more start as loose. Tap Built on a DLO to start a built section, then add any other DLOs to it.</div>';
+ if(S.v==='jobs'){h+='<h1>Jobs</h1><div class="sm" style="margin-bottom:10px">From the cut list app</div><div class="jobs">'+(JOBS.map(function(j){return '<div class="card row"><div class="grow"><div class="nm">'+esc(j.name)+'</div><div class="sm">'+tot(j)+' frames</div></div><button class="p" data-g="job" data-id="'+j.id+'">Open</button></div>';}).join('')||'<div class="sm">No jobs yet.</div>')+'</div>';}
+ else if(S.v==='job'){var HE=hideEmpty();
+  function nbtn(sy,se,kind,label){var fs=j.d[sy][se],list=kind==='frames'?fs:fs.filter(function(f){return fl(f,kind).length;}),n=list.length,c=list.filter(function(f){return f.cut>0;}).length;if(HE&&!n)return '';return '<button class="nb" data-g="open" data-s="'+sy+'" data-e="'+se+'" data-v="'+kind+'"><b>'+label+'</b><span>'+n+' frame'+(n===1?'':'s')+(n?' · '+c+' cut':'')+'</span></button>';}
+  function col(sy){var o='<div class="syc"><h3>'+SYS[sy]+'</h3>';[['frames','frames'],['pp','pressure plates'],['cov','covers']].forEach(function(k){if(sy!=='cw'&&k[0]!=='frames')return;['ext','int'].forEach(function(se){o+=nbtn(sy,se,k[0],SEC[se]+' '+k[1]);});});if(HE&&o.indexOf('class="nb"')<0)o+='<div class="sm">Nothing entered yet.</div>';return o+'</div>';}
+  h+=bk('jobs','All jobs')+'<h1>'+esc(j.name)+'</h1><div class="row" style="margin:0 0 8px"><div class="sm grow">Open a list</div><button data-g="hideempty">'+(HE?'Show all':'Hide empty')+'</button></div><div class="sysg">'+col('cw')+col('sf')+'</div>';}
+ else if(S.v==='frames'){h+=bk('job',j.name)+'<h1>Cut frames</h1><div class="sm">'+SYS[S.s]+' – '+SEC[S.e]+'. Set how many of each frame to send. Frames with 1 or 2 DLOs start as built; frames with 3 or more start as loose. Tap Built on a DLO to start a built section, then add any other DLOs to it.</div>';
   var fs=frames(j,S.s,S.e);if(!fs.length)h+='<div class="card sm">No frames in this section.</div>';
   fs.forEach(function(f){var k=key(j,S.s,S.e,f),x=get(k,f),a=avail(f),off=a<1,on=nd(x)>0;
    h+='<div class="card'+(off?' off':'')+'"><div class="row"><div class="grow"><div class="nm">'+f.n+' <span class="tag">x'+f.q+'</span> <span class="tag">'+f.dlos.length+' DLOs</span></div><div class="sm">'+(off?'Nothing cut yet':'Cut '+f.cut+' of '+f.q)+'</div></div>'+
@@ -108,7 +112,7 @@ function view(){
    if(!off&&x.q>0&&x.ask){var ix=gmem(x,f,x.ask),cand=f.dlos.map(function(d,i){return i;}).filter(function(i){return x.d[i]!=='built'&&!x.c[i];});
     if(cand.length){h+='<div class="card" style="background:var(--accb);margin:8px 0 0"><div class="nm">Built so far: '+ix.map(function(i){return f.dlos[i].w;}).join(' + ')+'</div><div class="sm" style="margin:2px 0 8px">Pick any other DLO on this frame to build into this section, in any order, or tap Done.</div><div class="row" style="flex-wrap:wrap">'+cand.map(function(i){return '<button data-g="addu" data-i="'+i+'" data-k="'+k+'">Add DLO '+(i+1)+' · '+f.dlos[i].w+'</button>';}).join('')+'<button class="p" data-g="doneu" data-k="'+k+'">Done</button></div></div>';}}
    h+='</div>';});}
- else if(LKM[S.v]){var L=LKM[S.v],lk=L.k;h+=bk('sec',SEC[S.e])+'<h1>'+L.t+'</h1>';
+ else if(LKM[S.v]){var L=LKM[S.v],lk=L.k;h+=bk('job',j.name)+'<h1>'+L.t+'</h1><div class="sm" style="margin-bottom:8px">'+SYS[S.s]+' – '+SEC[S.e]+'</div>';
   if(!frames(j,S.s,S.e).some(function(f){return fl(f,lk).length;}))h+='<div class="sm">No '+L.t.toLowerCase()+' found on this section in the cut list app. They show up here once a frame on the '+L.t.toLowerCase()+' list matches a frame name on the verticals list.</div>';
   frames(j,S.s,S.e).filter(function(f){return fl(f,lk).length;}).forEach(function(f){var k=key(j,S.s,S.e,f),x=get(k,f),off=f.cut<1;
    h+='<div class="card'+(off?' off':'')+'"><div class="row"><input type="checkbox" data-g="ltick" data-l="'+lk+'" data-k="'+k+'"'+(x.t[lk]?' checked':'')+(off?' disabled':'')+'><div class="grow"><div class="nm">'+f.n+' <span class="tag">x'+f.q+'</span></div><div class="sm">'+(off?'Nothing cut yet':'Frames cut '+f.cut+' of '+f.q)+'</div></div>'+
@@ -116,8 +120,15 @@ function view(){
  else if(S.v==='print'){h+=printHTML(j);}
  else if(S.v==='review'){h+=bk(S.back||'jobs','Back')+'<h1>Delivery list</h1><div class="sm">'+(j?j.name:'')+'</div>'+review(j);}
  document.getElementById('app').innerHTML=h;var sr0=document.getElementById('synrow');if(sr0)sr0.style.display=S.v==='jobs'?'':'none';
- var n=count(),b=document.getElementById('bar');b.style.display=(n&&S.v!=='review'&&S.v!=='print')?'':'none';document.getElementById('bt').textContent=n+' item'+(n===1?'':'s')+' on this delivery';
+ var n=count();drawTabs(n);
  window.scrollTo(0,0);}
+function hideEmpty(){try{return localStorage.getItem('fb-hide-empty')==='1';}catch(e){return false;}}
+function drawTabs(n){var tb=document.getElementById('tabbar');if(!tb)return;
+ function ic(p){return '<svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">'+p+'</svg>';}
+ var onJ=S.v!=='review'&&S.v!=='print';
+ tb.innerHTML='<button type="button" data-g="tabjobs" class="'+(onJ?'on':'')+'">'+ic('<rect x="3" y="4" width="16" height="14" rx="2"></rect><path d="M3 9h16"></path>')+'Jobs</button>'+
+ '<button type="button" data-g="tabrev" class="'+(!onJ?'on':'')+'">'+ic('<path d="M4 11l5 5 9-10"></path>')+'Review'+(n?' ('+n+')':'')+'</button>'+
+ '<a href="./">'+ic('<rect x="2" y="8" width="18" height="6" rx="1"></rect><path d="M8 8v6M14 8v6"></path>')+'Cut lists</a>';}
 function bk(v,l){return '<button class="back" data-g="back" data-v="'+v+'">‹ '+l+'</button>';}
 function nav(v,id,t,sub){return '<div class="card row"><div class="grow"><div class="nm">'+t+'</div><div class="sm">'+sub+'</div></div><button data-g="go" data-v="'+v+'" data-id="'+id+'">Open</button></div>';}
 function review(j){var bl=[],ls=[],lk={pp:[],cov:[]};
@@ -177,7 +188,10 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-g]')
  function fo(){var p=k.split('|'),J=JOBS.filter(function(x){return x.id===p[0];})[0];return frames(J,p[1],p[2]).filter(function(f){return f.n===p[3];})[0];}
  if(g==='job'){S.j=b.dataset.id;S.v='job';}
  else if(g==='back'){S.v=b.dataset.v;}
- else if(g==='go'){var v=b.dataset.v;if(v==='sys')S.s=b.dataset.id;if(v==='sec')S.e=b.dataset.id;S.v=v;}
+ else if(g==='open'){S.s=b.dataset.s;S.e=b.dataset.e;S.v=b.dataset.v;}
+ else if(g==='hideempty'){try{localStorage.setItem('fb-hide-empty',hideEmpty()?'0':'1');}catch(e){}}
+ else if(g==='tabjobs'){S.v='jobs';}
+ else if(g==='tabrev'){if(S.v!=='review'){S.back=S.v;S.v='review';}}
  else if(g==='dtick'){var f=fo(),x=get(k,f),i=b.dataset.i;if(e.target.checked){x.d[i]=x.d[i]||(f.dlos.length>=3?'loose':'built');if(x.d[i]==='built'){x.g[i]='u'+i;x.o['u'+i]=[+i];}}else{x.d[i]=null;x.c[i]=false;x.ask=null;}}
  else if(g==='allb'||g==='alll'){var fa=fo(),xa=get(k,fa);fa.dlos.forEach(function(d,i){xa.d[i]=g==='allb'?'built':'loose';xa.g[i]='a';xa.c[i]=(g==='alll');});xa.o.a=fa.dlos.map(function(d,i){return i;});xa.ask=null;}
  else if(g==='ltick'){var f2=fo(),x2=get(k,f2);x2.t[b.dataset.l]=e.target.checked;}
@@ -200,6 +214,5 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-g]')
  else if(g==='pback'){S.v='review';}
  view();});
 document.addEventListener('input',function(e){var id=e.target.id,j=S.j,ev;if(id==='misc')S.misc[j||'']=e.target.value;else if(id==='evt'||id==='evd'||id==='evs'||id==='eve'||id==='evl'){ev=evOf(JOBS.filter(function(x){return x.id===j;})[0]);ev[{evt:'t',evd:'d',evs:'s',eve:'e',evl:'l'}[id]]=e.target.value;}});
-document.getElementById('bb').addEventListener('click',function(){S.back=S.v;S.v='review';view();});
 refreshJobs();view();pullRemote();
 </script></body></html>
