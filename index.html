@@ -10,6 +10,7 @@
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+html{scroll-padding-top:80px;scroll-padding-bottom:130px}
 main{max-width:760px;margin:0 auto;padding:14px 12px 110px}
 h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;margin:0;letter-spacing:.2px}
 h1{font-size:28px;font-weight:700}
@@ -1659,6 +1660,12 @@ function fracApply(el){
 function fracScan(){[].forEach.call(document.querySelectorAll('#app '+FRAC_SEL.split(',').join(',#app ')),fracApply);}
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.matches&&t.matches(FRAC_SEL))fracApply(t);});
 /* ---------- events ---------- */
+/* keep the focused box on screen (clear of the header, tab bar and phone keyboard) as Tab/Enter move through boxes */
+document.addEventListener('focusin',function(e){var t=e.target,app=document.getElementById('app');
+ if(!t||!app||!app.contains(t)||!/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)||t.type==='file'||t.classList.contains('sth'))return;
+ var go=function(){var r=t.getBoundingClientRect(),vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,top=vv?vv.offsetTop:0;
+  if(r.bottom>top+vh-110||r.top<top+70)window.scrollBy(0,r.top-(top+vh*0.38));};
+ go();setTimeout(go,250);});
 document.addEventListener('keydown',function(e){
  if(e.key!=='Enter'||e.isComposing)return;
  var t=e.target,app=document.getElementById('app');
