@@ -9,6 +9,7 @@
 .w{max-width:620px;margin:0 auto;padding:12px 12px 90px}
 h1{font-size:21px;margin:6px 0 2px}h3{font-size:13px;margin:14px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .banner{background:#fff3cd;color:#5c4400;border:1px solid #e6cf7a;border-radius:10px;padding:7px 11px;font-size:12.5px;margin-bottom:8px}
+.banner.ok{background:var(--accb);color:var(--ink);border-color:var(--line)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}
 .row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}
 .nm{font-weight:650}.sm{font-size:12.5px;color:var(--mut)}
@@ -30,7 +31,7 @@ input[type=checkbox]{width:22px;height:22px}
 input[type=text],input[type=date],input[type=time],input:not([type]){width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 textarea{width:100%;min-height:110px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
 @media print{body{background:#fff}.banner,.noprint,.bar{display:none!important}.w{padding:0;max-width:none}.sheet{border:0;padding:0}}
-</style></head><body><div class="w"><div style="margin:2px 0 8px"><a href="./" style="color:var(--acc);font-weight:600;text-decoration:none">‹ Back to Frame Boss 5000</a></div><div class="banner"><b>Mock with fake data.</b> Names, sizes and counts are made up, laid out like jobs from the cut list app.</div><div id="app"></div></div>
+</style></head><body><div class="w"><div style="margin:2px 0 8px"><a href="./" style="color:var(--acc);font-weight:600;text-decoration:none">‹ Back to Frame Boss 5000</a></div><div class="banner" id="src"></div><div id="synrow"></div><div id="app"></div></div>
 <div class="bar" id="bar" style="display:none"><div class="in row"><div class="grow" id="bt"></div><button class="p" id="bb">Review delivery</button></div></div>
 <script>
 var SYS={cw:'Curtain wall',sf:'Storefront'},SEC={ext:'Exterior',int:'Interior'};
@@ -40,7 +41,7 @@ function B(n,q,cut,dl,ht,bays,k){
  var g={},pp=[];dl_.forEach(function(d){if(!d.pp)return;var kk=d.pp[0];if(!g[kk]){g[kk]=[kk,0,d.pp[2]];pp.push(g[kk]);}g[kk][1]++;});
  if(k!=='sf')pp.push([ht,dl_.length+1,'171292 Pressure plate vertical']);
  return{n:n,q:q,cut:cut,dl:dl,ht:ht,dlos:dl_,pp:pp};}
-var JOBS=[
+var MOCK=[
 {id:'j1',name:'Riverside Medical',d:{
  cw:{ext:[B('CW1',10,4,0,'96 1/8"',['46 3/8"','46 3/8"','58 1/2"','46 3/8"'],'cwi'),
           B('CW2',6,6,0,'120 1/4"',['70 7/8"','70 7/8"','34 1/2"'],'cw'),
@@ -50,6 +51,43 @@ var JOBS=[
  sf:{ext:[B('SF1',8,8,3,'84 1/2"',['35 5/8"','35 5/8"','35 5/8"'],'sf'),
           B('SF2',3,1,0,'96"',['71 3/4"','35 7/8"'],'sf')],int:[]}}},
 {id:'j2',name:'Oak Street Clinic',d:{cw:{ext:[B('CW1',4,4,0,'108"',['58 1/2"','58 1/2"'],'cw')],int:[]},sf:{ext:[],int:[]}}}];
+var JOBS=MOCK;
+
+function gcd(a,b){return b?gcd(b,a%b):a;}
+function parseIn(s){s=String(s==null?'':s).trim().replace(/\s*("|”|″|in)$/i,'').trim();if(!s)return NaN;var m=s.match(/^(?:(\d+)[\s-]+)?(\d+)\/(\d+)$/);if(m)return (m[1]?+m[1]:0)+(+m[2])/(+m[3]);var n=Number(s);return isFinite(n)?n:NaN;}
+function fmtIn(x){var w=Math.floor(x+1e-9),f=(x-w)*64,fr=Math.round(f);if(Math.abs(f-fr)<1e-6){if(fr===64){w++;fr=0;}if(!fr)return w+'"';var g=gcd(fr,64);return (w?w+' ':'')+(fr/g)+'/'+(64/g)+'"';}return String(+x.toFixed(6))+'"';}
+function ddOne(J,k){return String(J['dd'+k]||'').trim().replace(/^[-−–]\s*/,'');}
+function sizeLab(J,r){var n=parseIn(r.len);var lab=isNaN(n)?String(r.len||''):fmtIn(n);['0','1'].forEach(function(k){var v=ddOne(J,k),d=v?parseIn(v):NaN;if(r['d'+k]&&d>0)lab+=' -'+fmtIn(d).replace(/"$/,'');});return lab;}
+function pLab(p,i){var a=String(p.pn||'').trim(),b=String(p.name||'').trim();return a&&b?a+' '+b:(a||b||('Profile '+(i+1)));}
+function fkeyR(r){var f=String(r.frame||'').trim().toLowerCase();return f||('\u0001'+r.id);}
+function buildJobs(all){var out=[];
+ all.filter(function(p){return p.kind==='proj';}).forEach(function(P){
+  var L=all.filter(function(j){return j.pj===P.id&&j.sys&&j.sec&&j.sec!=='door'&&j.dir;});
+  function find(sy,se,d){return L.filter(function(j){return j.sys===sy&&j.sec===se&&j.dir===d;})[0];}
+  var job={id:P.id,name:P.name||'Untitled job',d:{cw:{ext:[],int:[]},sf:{ext:[],int:[]}}},any=false;
+  ['cw','sf'].forEach(function(sy){['ext','int'].forEach(function(se){
+   var V=find(sy,se,'v'),H=find(sy,se,'h'),PP=find(sy,se,'pp'),CV=find(sy,se,'cov');if(!V)return;
+   (V.fn||[]).forEach(function(e){var nm=String(e.name||'').trim();if(!nm)return;var key=nm.toLowerCase(),q=parseInt(e.q)||0;if(q<1)return;
+    var hr=H?H.rows.filter(function(r){return fkeyR(r)===key&&parseIn(r.len)>0;}):[];
+    var vc=parseInt(V.pq&&V.pq[key])||0,cut=vc;if(H&&hr.length){var hc=parseInt(H.pq&&H.pq[key])||0;cut=Math.min(vc,hc);}
+    cut=Math.min(cut,q);
+    var dlos=hr.map(function(r){var p=[];H.profiles.forEach(function(pr,i){var n=parseInt(r.q&&r.q[pr.id])||0;if(n>0)p.push([n,pLab(pr,i)]);});return{w:sizeLab(H,r),p:p,pp:null};});
+    var pp=[];[[PP,''],[CV,' (cover)']].forEach(function(x){var J=x[0];if(!J)return;J.rows.forEach(function(r){if(fkeyR(r)!==key||!(parseIn(r.len)>0))return;J.profiles.forEach(function(pr,i){var n=parseInt(r.q&&r.q[pr.id])||0;if(n>0)pp.push([sizeLab(J,r),n,pLab(pr,i)+x[1]]);});});});
+    var vr=V.rows.filter(function(r){return fkeyR(r)===key&&parseIn(r.len)>0;}),ht=vr.length?sizeLab(V,vr[0]):'';
+    job.d[sy][se].push({n:nm,q:q,cut:cut,dl:0,ht:ht,dlos:dlos,pp:pp});any=true;});});});
+  if(any)out.push(job);});
+ return out;}
+var REMOTE={},LASTSYNC='',SYNMSG='';
+function localJobs(){var D=null;try{D=JSON.parse(localStorage.getItem('cutopt-v2'));}catch(e){}return D&&D.jobs?D.jobs:[];}
+function syncUrl(){var u='';try{var D=JSON.parse(localStorage.getItem('cutopt-v2'));u=(D&&D.sync&&D.sync.url)||'';}catch(e){}if(!u)try{u=localStorage.getItem('fb-sync-url')||'';}catch(e){}return u;}
+function mergedJobs(){var m={};Object.keys(REMOTE).forEach(function(k){m[k]=REMOTE[k];});localJobs().forEach(function(j){var r=m[j.id];if(!r||(j.t||0)>=(r.t||0))m[j.id]=j;});return Object.keys(m).map(function(k){return m[k];});}
+function refreshJobs(){var real=buildJobs(mergedJobs());if(real.length){JOBS=real;SRC='real';}else{JOBS=MOCK;SRC='mock';}
+ var el=document.getElementById('src');if(el){el.className=SRC==='real'?'banner ok':'banner';el.innerHTML=SRC==='real'?'<b>Your real jobs</b> from the cut list app'+(LASTSYNC?' · synced '+LASTSYNC:' · read from this device')+'.':'<b>Sample data.</b> No jobs with frames found yet, so this is made-up sample data. Open the cut list app on this device, or paste the sync link below.';}
+ var sr=document.getElementById('synrow');if(sr)sr.innerHTML='<div class="sm" style="margin:0 0 8px">'+(syncUrl()?'<button data-g="resync" style="margin-right:8px">Refresh jobs</button>'+esc(SYNMSG):'Not syncing. Paste the same Google link the cut list app uses.')+'</div>'+(syncUrl()?'':'<div class="row" style="margin:0 0 8px"><input id="synu" placeholder="https://script.google.com/macros/s/.../exec" class="grow"><button data-g="synsave">Save</button></div>');}
+function pullRemote(){var u=syncUrl();if(!u)return;SYNMSG='Syncing...';refreshJobs();
+ fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({jobs:[]}),redirect:'follow'}).then(function(r){return r.text();}).then(function(t){var res=JSON.parse(t);if(!res||!res.ok)throw 0;
+  REMOTE={};(res.jobs||[]).forEach(function(r){if(r.del)return;try{var d=JSON.parse(r.data);if(d&&d.id){d.t=Number(r.t)||0;REMOTE[d.id]=d;}}catch(e){}});
+  LASTSYNC=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});SYNMSG='';refreshJobs();view();}).catch(function(){SYNMSG='Could not reach the sync link. Showing what is on this device.';refreshJobs();});}
 var S={v:'jobs',j:null,s:null,e:null,sel:{},misc:{},ev:{}};
 function evOf(j){var id=j?j.id:'';if(!S.ev[id])S.ev[id]={t:j?j.name:'',d:'',s:'07:00',e:'08:00',l:''};return S.ev[id];}
 function key(j,s,e,f){return j.id+'|'+s+'|'+e+'|'+f.n;}
@@ -88,7 +126,7 @@ function view(){
    (x.pp?'<table><tr><th>Size</th><th>Profile</th><th class="n">Qty</th></tr>'+f.pp.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[2]+'</td><td class="n">'+r[1]*x.pq+'</td></tr>';}).join('')+'</table>':'')+'</div>';});}
  else if(S.v==='print'){h+=printHTML(j);}
  else if(S.v==='review'){h+=bk(S.back||'jobs','Back')+'<h1>Delivery list</h1><div class="sm">'+(j?j.name:'')+'</div>'+review(j);}
- document.getElementById('app').innerHTML=h;
+ document.getElementById('app').innerHTML=h;var sr0=document.getElementById('synrow');if(sr0)sr0.style.display=S.v==='jobs'?'':'none';
  var n=count(),b=document.getElementById('bar');b.style.display=(n&&S.v!=='review'&&S.v!=='print')?'':'none';document.getElementById('bt').textContent=n+' item'+(n===1?'':'s')+' on this delivery';
  window.scrollTo(0,0);}
 function bk(v,l){return '<button class="back" data-g="back" data-v="'+v+'">‹ '+l+'</button>';}
@@ -164,6 +202,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-g]')
  else if(g==='doneu'){get(k,fo()).ask=null;}
  else if(g==='copy'){try{navigator.clipboard.writeText(fullText(j)).then(function(){document.getElementById('cm').textContent='Copied.';},function(){document.getElementById('cm').textContent='Copy was blocked here.';});}catch(er){document.getElementById('cm').textContent='Copy was blocked here.';}return;}
  else if(g==='copyh'){var cm=document.getElementById('cm'),ht=htmlOf(j),tx=fullText(j);try{navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([ht],{type:'text/html'}),'text/plain':new Blob([tx],{type:'text/plain'})})]).then(function(){cm.textContent='Copied. Paste it into the notes of your Outlook event.';},function(){cm.textContent='Copy was blocked here. Use Copy list as text instead.';});}catch(er){cm.textContent='Copy was blocked here. Use Copy list as text instead.';}return;}
+ else if(g==='resync'){pullRemote();return;}
+ else if(g==='synsave'){var u0=(document.getElementById('synu')||{}).value||'';u0=u0.trim();if(/^https:\/\/script\.google\.com\/.+/.test(u0)){try{localStorage.setItem('fb-sync-url',u0);}catch(e){}pullRemote();}else{SYNMSG='That does not look like a Google script link.';refreshJobs();}return;}
  else if(g==='clear'){S.sel={};S.misc={};S.ev={};}
  else if(g==='print'){S.v='print';}
  else if(g==='ics'){var ev=evOf(j),im=document.getElementById('im');if(!ev.d||!ev.s||!ev.e){im.textContent='Pick the date, start and end time first.';return;}if(ev.e<=ev.s){im.textContent='The end time must be after the start time.';return;}
@@ -172,5 +212,5 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-g]')
  view();});
 document.addEventListener('input',function(e){var id=e.target.id,j=S.j,ev;if(id==='misc')S.misc[j||'']=e.target.value;else if(id==='evt'||id==='evd'||id==='evs'||id==='eve'||id==='evl'){ev=evOf(JOBS.filter(function(x){return x.id===j;})[0]);ev[{evt:'t',evd:'d',evs:'s',eve:'e',evl:'l'}[id]]=e.target.value;}});
 document.getElementById('bb').addEventListener('click',function(){S.back=S.v;S.v='review';view();});
-view();
+refreshJobs();view();pullRemote();
 </script></body></html>
