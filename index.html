@@ -48,6 +48,7 @@ button{font:inherit;cursor:pointer}
 .mp{flex:0 0 100%;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
 .ms{color:var(--bad);font-weight:600}
 .jobs .card{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.sysg{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-top:4px}.sysg h3{margin:4px 0 8px}.nb{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:11px 12px;margin-bottom:10px;color:var(--ink);min-height:62px}.nb b{display:block;font:600 17px "Barlow Semi Condensed",Barlow,sans-serif;line-height:1.15}.nb span{display:block;font-size:13px;color:var(--mute);margin-top:3px}.nb:active{border-color:var(--link)}
 .jobs .nm{font:600 18px "Barlow Semi Condensed",Barlow,sans-serif}
 .pr{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .r1{display:grid;grid-template-columns:1fr 1.1fr 42px;gap:6px;margin-bottom:6px}
@@ -737,7 +738,7 @@ function homeHTML(){
  tab('t-miss','Missing','<path d="M11 3l9 16H2z"></path><path d="M11 9v4M11 16v.5"></path>')+
  tab('t-done','Completed','<path d="M4 11l5 5 9-10"></path>')+'</nav>';
 }
-function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return 'All jobs';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
+function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return 'All jobs';if(p.length<=3)return P.name||'Untitled job';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
 function statusHTML(pj){
  var ls=plist(pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b);}),out='';
  ls.forEach(function(J){var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;
@@ -751,10 +752,15 @@ function projHTML(){
  if(p.length===0){opts=[['cw',SYS.cw],['sf',SYS.sf]];title='Choose a system';}
  else if(p.length===1){opts=[['ext',SEC.ext],['int',SEC.int]];title=SYS[p[0]];}
  else{opts=[['frames','Frames'],['door','Door parts']].concat(p[0]==='cw'?[['pp','Pressure plates'],['cov','Covers']]:[]);title=SYS[p[0]]+' \u2013 '+SEC[p[1]];}
- return '<div class="noprint"><button class="back" data-act="up">\u2190 '+esc(backLabel())+'</button>'+
+ function nbtn(sy,sec,kind,label){var pre=[sy,sec,kind];return '<button class="nb" data-act="goto" data-p="'+pre.join('|')+'"><b>'+label+'</b><span>'+optCount(P.id,pre)+'</span></button>';}
+ function sysCol(sy){var h='<div><h3>'+SYS[sy]+'</h3>';
+  [['frames','frames'],['pp','pressure plates'],['cov','covers'],['door','door parts']].forEach(function(k){if(sy!=='cw'&&(k[0]==='pp'||k[0]==='cov'))return;['ext','int'].forEach(function(sec){h+=nbtn(sy,sec,k[0],SEC[sec]+' '+k[1]);});});
+  return h+'</div>';}
+ var grid=p.length===0?'<div class="sysg">'+sysCol('cw')+sysCol('sf')+'</div>':'<div class="jobs">'+opts.map(function(o){var pre=p.concat([o[0]]);
+  return '<div class="card"><div><div class="nm">'+o[1]+'</div><div class="note" style="margin:0">'+optCount(P.id,pre)+'</div></div><button class="btn" data-act="nav" data-k="'+o[0]+'">Open</button></div>';}).join('')+'</div>';
+ return '<div class="noprint"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
  (p.length===0?'<input class="title" data-pjn="1" placeholder="Job name" aria-label="Job name" value="'+esc(P.name)+'">':'<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1>')+
- '<p class="sub">'+esc(title)+'</p><div class="jobs">'+opts.map(function(o){var pre=p.concat([o[0]]);
-  return '<div class="card"><div><div class="nm">'+o[1]+'</div><div class="note" style="margin:0">'+optCount(P.id,pre)+'</div></div><button class="btn" data-act="nav" data-k="'+o[0]+'">Open</button></div>';}).join('')+'</div>'+
+ '<p class="sub">'+esc(p.length===0?'Open a list':title)+'</p>'+grid+
  (p.length===0?statusHTML(P.id):'')+(p.length===0?'<div style="margin-top:24px"><button class="btn danger" data-act="delProj">Delete this job</button></div>':'')+'</div>';
 }
 function syncHTML(){
@@ -1685,7 +1691,8 @@ document.addEventListener('click',function(e){
  else if(a==='openHist'){actOpenHist(d);}
  else if(a==='open'){RPB=false;D.pj=d.id;D.path=[];D.cur=null;D.view='all';draw();window.scrollTo(0,0);}
  else if(a==='home'){RPB=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);}
- else if(a==='up'){RPB=false;MK=false;if(D.cur){D.cur=null;D.path=D.path.slice(0,-1);}else if(D.path.length)D.path=D.path.slice(0,-1);else D.pj=null;draw();window.scrollTo(0,0);}
+ else if(a==='up'){RPB=false;MK=false;if(D.cur){D.cur=null;D.path=D.path.slice(0,-1);}else if(D.path.length)D.path=D.path.slice(0,-1);else D.pj=null;if(D.path.length&&D.path.length<3)D.path=[];draw();window.scrollTo(0,0);}
+ else if(a==='goto'){D.path=d.p.split('|');if(leafPath(D.path))openLeaf();draw();window.scrollTo(0,0);}
  else if(a==='nav'){D.path=D.path.concat([d.k]);if(leafPath(D.path))openLeaf();draw();window.scrollTo(0,0);}
  else if(a==='delProj'){if(!b.dataset.armed){slideArm(b,'Slide to delete this whole job');}
   else{var pid2=D.pj;D.jobs.filter(function(x){return x.id===pid2||x.pj===pid2;}).forEach(function(x){D.dels[x.id]=Date.now();delete lastStr[x.id];});D.jobs=D.jobs.filter(function(x){return x.id!==pid2&&x.pj!==pid2;});D.pj=null;D.path=[];D.cur=null;draw();window.scrollTo(0,0);}}
