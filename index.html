@@ -127,6 +127,7 @@ body.pv #sheet{display:block;max-width:820px;margin:0 auto;padding:12px}
 .hero{background:var(--hdr);margin:-14px -12px 16px;padding:18px 16px 16px;border-bottom:1px solid var(--line)}
 .hero .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 .hero h1{display:flex;align-items:center;gap:10px;font-size:24px}
+.hero .dl{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--ink);font-weight:600;text-decoration:none}.hero .dl:active{background:var(--card)}
 .hero .sy{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}.hero .sy i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}.hero .sy i.off{background:var(--mute)}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;color:var(--ink);min-height:44px}
@@ -723,7 +724,7 @@ function homeHTML(){
  return '<header class="hero noprint"><div class="top"><h1>'+ico+'Frame Boss 5000</h1><div class="sy"><i'+(D.sync.url?'':' class="off"')+'></i>'+(D.sync.url?'Sync on':'Sync off')+'</div></div>'+
  '<div class="tiles"><button type="button" class="tile" onclick="jumpTo(\'t-proc\')"><b>'+np+'</b><span>In process</span></button>'+
  '<button type="button" class="tile'+(nm?' bad':'')+'" onclick="jumpTo(\'t-miss\')"><b>'+nm+'</b><span>Missing pieces</span></button>'+
- '<button type="button" class="tile" onclick="jumpTo(\'t-jobs\')"><b>'+ps.length+'</b><span>Job'+(ps.length===1?'':'s')+'</span></button></div></header>'+
+ '<button type="button" class="tile" onclick="jumpTo(\'t-jobs\')"><b>'+ps.length+'</b><span>Job'+(ps.length===1?'':'s')+'</span></button></div><a class="dl" href="deliveries.html">Deliveries <span aria-hidden="true">\u203A</span></a></header>'+
  '<div id="t-proc">'+procHTML()+'</div><div id="t-miss">'+missHTML()+'</div>'+
  '<h3 id="t-jobs" style="margin:26px 0 6px">Jobs</h3><div class="jobs">'+(ps.map(function(j){var ft=projFrameTotal(j.id),sl=statsLine(j.id);
   return '<div class="card"><div class="grow2"><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+ft+' frame'+(ft===1?'':'s')+'</div>'+jobProg(j.id)+(sl?'<div class="note" style="margin:2px 0 0">'+esc(sl)+'</div>':'')+'</div>'+
