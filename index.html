@@ -49,10 +49,15 @@ button{font:inherit;cursor:pointer}
 .ms{color:var(--bad);font-weight:600}
 .jobs .card{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .sysg{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-top:4px}.sysg h3{margin:4px 0 8px}.nb{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:11px 12px;margin-bottom:10px;color:var(--ink);min-height:62px}.nb b{display:block;font:600 17px "Barlow Semi Condensed",Barlow,sans-serif;line-height:1.15}.nb span{display:block;font-size:13px;color:var(--mute);margin-top:3px}.nb:active{border-color:var(--link)}
+.sysg{display:block}.syc{margin:0 0 26px}.syc h3{font:700 24px/1 "Barlow Semi Condensed",Barlow,sans-serif;color:var(--link);margin:6px 0 6px}
+.mx{width:100%;border-collapse:collapse}.mx th{font-weight:500;font-size:14px;color:var(--mute);text-align:left;padding:4px 0 6px;border-bottom:2px solid var(--link)}.mx th.c{text-align:center;width:28%}
+.mx td{border-bottom:1px solid var(--line);padding:0;height:58px}.mx td.lab{font:600 19px "Barlow Semi Condensed",Barlow,sans-serif;padding-right:8px}.mx td.c{text-align:center;padding:0}
+.cell{display:flex;align-items:center;justify-content:center;width:100%;height:58px;background:none;border:0;border-radius:0;color:var(--mute);font:600 26px "Barlow Semi Condensed",Barlow,sans-serif;position:relative}
+.cell.has{color:var(--ink)}.cell.has:after{content:"";position:absolute;left:22%;right:22%;bottom:9px;height:3px;background:var(--acc)}.cell:active{background:var(--card)}
 @media screen and (min-width:900px){
 main{max-width:1180px;padding:18px 24px 110px}
 .jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.jobs>.card{margin-bottom:0}.jobs>.empty,.jobs>.note{grid-column:1/-1}
-.sysg{gap:28px}.syc{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-items:start}.syc h3{grid-column:1/-1}.syc .nb{margin-bottom:0;height:100%}.syc>.note{grid-column:1/-1}
+.sysg{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:0 28px}
 .wcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}.wcols>.col{min-width:0}
 #results>section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;align-items:start}#results>section>*:not(.tube){grid-column:1/-1}
@@ -775,10 +780,11 @@ function projHTML(){
  else if(p.length===1){opts=[['ext',SEC.ext],['int',SEC.int]];title=SYS[p[0]];}
  else{opts=[['frames','Frames'],['door','Door parts']].concat(p[0]==='cw'?[['pp','Pressure plates'],['cov','Covers']]:[]);title=SYS[p[0]]+' \u2013 '+SEC[p[1]];}
  function nbtn(sy,sec,kind,label){var pre=[sy,sec,kind];if(D.hideEmpty&&!(parseInt(optCount(P.id,pre))>0))return '';return '<button class="nb" data-act="goto" data-p="'+pre.join('|')+'"><b>'+label+'</b><span>'+optCount(P.id,pre)+'</span></button>';}
- function sysCol(sy){var h='<div class="syc"><h3>'+SYS[sy]+'</h3>';
-  [['frames','frames'],['pp','pressure plates'],['cov','covers'],['door','door parts']].forEach(function(k){if(sy!=='cw'&&(k[0]==='pp'||k[0]==='cov'))return;['ext','int'].forEach(function(sec){h+=nbtn(sy,sec,k[0],SEC[sec]+' '+k[1]);});});
-  if(D.hideEmpty&&h.indexOf('class="nb"')<0)h+='<div class="note">Nothing entered yet.</div>';
-  return h+'</div>';}
+ function cnt(sy,sec,kind){return parseInt(optCount(P.id,[sy,sec,kind]))||0;}
+ function cell(sy,sec,kind,label){var n=cnt(sy,sec,kind);return '<td class="c"><button class="cell'+(n?' has':'')+'" data-act="goto" data-p="'+sy+'|'+sec+'|'+kind+'" aria-label="'+SEC[sec]+' '+label.toLowerCase()+': '+n+'">'+(n||'\u2013')+'</button></td>';}
+ function sysCol(sy){var rows=[['frames','Frames'],['pp','Pressure plates'],['cov','Covers'],['door','Door parts']].filter(function(k){return sy==='cw'||(k[0]!=='pp'&&k[0]!=='cov');}),b='';
+  rows.forEach(function(k){if(D.hideEmpty&&!cnt(sy,'ext',k[0])&&!cnt(sy,'int',k[0]))return;b+='<tr><td class="lab">'+k[1]+'</td>'+cell(sy,'ext',k[0],k[1])+cell(sy,'int',k[0],k[1])+'</tr>';});
+  return '<section class="syc"><h3>'+SYS[sy]+'</h3>'+(b?'<table class="mx"><thead><tr><th></th><th class="c">'+SEC.ext+'</th><th class="c">'+SEC.int+'</th></tr></thead><tbody>'+b+'</tbody></table>':'<div class="note">Nothing entered yet.</div>')+'</section>';}
  var grid=p.length===0?'<div class="sysg">'+sysCol('cw')+sysCol('sf')+'</div>':'<div class="jobs">'+opts.map(function(o){var pre=p.concat([o[0]]);
   return '<div class="card"><div><div class="nm">'+o[1]+'</div><div class="note" style="margin:0">'+optCount(P.id,pre)+'</div></div><button class="btn" data-act="nav" data-k="'+o[0]+'">Open</button></div>';}).join('')+'</div>';
  return '<div class="noprint"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
