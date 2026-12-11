@@ -731,8 +731,8 @@ function printedHTML(){
 function tabBarHTML(){
  function tab(id,lab,path){return '<button type="button" onclick="tabGo(\''+id+'\')"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">'+path+'</svg>'+lab+'</button>';}
  return tab('t-jobs','Jobs','<rect x="3" y="4" width="16" height="14" rx="2"></rect><path d="M3 9h16"></path>')+
- tab('t-que','Queue','<path d="M4 6h14M4 11h14M4 16h9"></path>')+
  tab('t-proc','In process','<circle cx="11" cy="11" r="8"></circle><path d="M11 6v5l3 2"></path>')+
+ tab('t-que','Queue','<path d="M4 6h14M4 11h14M4 16h9"></path>')+
  tab('t-miss','Missing','<path d="M11 3l9 16H2z"></path><path d="M11 9v4M11 16v.5"></path>')+
  tab('t-done','Completed','<path d="M4 11l5 5 9-10"></path>')+
  tab('t-arch','Archive','<rect x="3" y="4" width="16" height="4" rx="1"></rect><path d="M4 8v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M9 12h4"></path>');}
@@ -759,10 +759,10 @@ function homeHTML(){
  var ico='<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="#e0636d" stroke-width="2"><rect x="2" y="10" width="24" height="8" rx="1"></rect><path d="M9 10v8M17 10v8"></path></svg>';
  function tab(id,lab,path){return '<button type="button" onclick="jumpTo(\''+id+'\')"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">'+path+'</svg>'+lab+'</button>';}
  return '<header class="hero noprint"><div class="top"><h1>'+ico+'Frame Boss 5000</h1><div class="sy"><i'+(D.sync.url?'':' class="off"')+'></i>'+(D.sync.url?'Sync on':'Sync off')+'</div></div>'+
- '<div class="tiles"><button type="button" class="tile" onclick="jumpTo(\'t-que\')"><b>'+nq+'</b><span>In queue</span></button><button type="button" class="tile" onclick="jumpTo(\'t-proc\')"><b>'+np+'</b><span>In process</span></button>'+
+ '<div class="tiles"><button type="button" class="tile" onclick="jumpTo(\'t-proc\')"><b>'+np+'</b><span>In process</span></button><button type="button" class="tile" onclick="jumpTo(\'t-que\')"><b>'+nq+'</b><span>In queue</span></button>'+
  '<button type="button" class="tile'+(nm?' bad':'')+'" onclick="jumpTo(\'t-miss\')"><b>'+nm+'</b><span>Missing</span></button>'+
  '<button type="button" class="tile" onclick="jumpTo(\'t-jobs\')"><b>'+ps.length+'</b><span>Job'+(ps.length===1?'':'s')+'</span></button></div><a class="dl" href="deliveries.html">Deliveries <span aria-hidden="true">\u203A</span></a></header>'+
- '<div id="t-que">'+queHTML()+'</div><div id="t-proc">'+procHTML()+'</div><div id="t-miss">'+missHTML()+'</div>'+
+ '<div id="t-proc">'+procHTML()+'</div><div id="t-que">'+queHTML()+'</div><div id="t-miss">'+missHTML()+'</div>'+
  '<h3 id="t-jobs" style="margin:26px 0 6px">Jobs</h3><div class="jobs">'+(ps.map(function(j){var ft=projFrameTotal(j.id),sl=statsLine(j.id);
   return '<div class="card"><div class="grow2"><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+ft+' frame'+(ft===1?'':'s')+'</div>'+jobProg(j.id)+(sl?'<div class="note" style="margin:2px 0 0">'+esc(sl)+'</div>':'')+'</div>'+
   '<button class="btn" data-act="open" data-id="'+j.id+'">Open</button></div>';}).join('')||'<div class="empty">No jobs yet.</div>')+'</div>'+
