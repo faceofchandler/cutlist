@@ -752,15 +752,16 @@ function projHTML(){
  if(p.length===0){opts=[['cw',SYS.cw],['sf',SYS.sf]];title='Choose a system';}
  else if(p.length===1){opts=[['ext',SEC.ext],['int',SEC.int]];title=SYS[p[0]];}
  else{opts=[['frames','Frames'],['door','Door parts']].concat(p[0]==='cw'?[['pp','Pressure plates'],['cov','Covers']]:[]);title=SYS[p[0]]+' \u2013 '+SEC[p[1]];}
- function nbtn(sy,sec,kind,label){var pre=[sy,sec,kind];return '<button class="nb" data-act="goto" data-p="'+pre.join('|')+'"><b>'+label+'</b><span>'+optCount(P.id,pre)+'</span></button>';}
+ function nbtn(sy,sec,kind,label){var pre=[sy,sec,kind];if(D.hideEmpty&&!(parseInt(optCount(P.id,pre))>0))return '';return '<button class="nb" data-act="goto" data-p="'+pre.join('|')+'"><b>'+label+'</b><span>'+optCount(P.id,pre)+'</span></button>';}
  function sysCol(sy){var h='<div><h3>'+SYS[sy]+'</h3>';
   [['frames','frames'],['pp','pressure plates'],['cov','covers'],['door','door parts']].forEach(function(k){if(sy!=='cw'&&(k[0]==='pp'||k[0]==='cov'))return;['ext','int'].forEach(function(sec){h+=nbtn(sy,sec,k[0],SEC[sec]+' '+k[1]);});});
+  if(D.hideEmpty&&h.indexOf('class="nb"')<0)h+='<div class="note">Nothing entered yet.</div>';
   return h+'</div>';}
  var grid=p.length===0?'<div class="sysg">'+sysCol('cw')+sysCol('sf')+'</div>':'<div class="jobs">'+opts.map(function(o){var pre=p.concat([o[0]]);
   return '<div class="card"><div><div class="nm">'+o[1]+'</div><div class="note" style="margin:0">'+optCount(P.id,pre)+'</div></div><button class="btn" data-act="nav" data-k="'+o[0]+'">Open</button></div>';}).join('')+'</div>';
  return '<div class="noprint"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
  (p.length===0?'<input class="title" data-pjn="1" placeholder="Job name" aria-label="Job name" value="'+esc(P.name)+'">':'<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1>')+
- '<p class="sub">'+esc(p.length===0?'Open a list':title)+'</p>'+grid+
+ '<div class="row" style="align-items:center;gap:10px;margin:0 0 6px"><p class="sub" style="flex:1;margin:0">'+esc(p.length===0?'Open a list':title)+'</p>'+(p.length===0?'<button class="sm" data-act="hideEmpty">'+(D.hideEmpty?'Show all':'Hide empty')+'</button>':'')+'</div>'+grid+
  (p.length===0?statusHTML(P.id):'')+(p.length===0?'<div style="margin-top:24px"><button class="btn danger" data-act="delProj">Delete this job</button></div>':'')+'</div>';
 }
 function syncHTML(){
@@ -1692,6 +1693,7 @@ document.addEventListener('click',function(e){
  else if(a==='open'){RPB=false;D.pj=d.id;D.path=[];D.cur=null;D.view='all';draw();window.scrollTo(0,0);}
  else if(a==='home'){RPB=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);}
  else if(a==='up'){RPB=false;MK=false;if(D.cur){D.cur=null;D.path=D.path.slice(0,-1);}else if(D.path.length)D.path=D.path.slice(0,-1);else D.pj=null;if(D.path.length&&D.path.length<3)D.path=[];draw();window.scrollTo(0,0);}
+ else if(a==='hideEmpty'){D.hideEmpty=!D.hideEmpty;save();draw();}
  else if(a==='goto'){D.path=d.p.split('|');if(leafPath(D.path))openLeaf();draw();window.scrollTo(0,0);}
  else if(a==='nav'){D.path=D.path.concat([d.k]);if(leafPath(D.path))openLeaf();draw();window.scrollTo(0,0);}
  else if(a==='delProj'){if(!b.dataset.armed){slideArm(b,'Slide to delete this whole job');}
