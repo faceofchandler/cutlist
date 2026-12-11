@@ -117,7 +117,7 @@ function view(){
     dorder(x,f).forEach(function(i){var d=f.dlos[i],dd=x.d[i],gm=dd==='built'?gmem(x,f,x.g[i]):[],sub=gm.length>1&&gm[0]!==i;
      h+='<div class="row" style="padding:8px 0;border-top:1px solid var(--line)'+(sub?';margin-left:22px;border-left:3px solid var(--acc);padding-left:8px':'')+'"><input type="checkbox" data-g="dtick" data-i="'+i+'" data-k="'+k+'"'+(dd?' checked':'')+'><div class="grow"><span class="sz">DLO '+(i+1)+' · '+d.w+'</span></div>'+
      (dd?'<div class="seg"><button data-g="dmode" data-m="built" data-i="'+i+'" data-k="'+k+'" class="'+(dd==='built'?'on':'')+'">Built</button><button data-g="dmode" data-m="loose" data-i="'+i+'" data-k="'+k+'" class="'+(dd==='loose'?'on':'')+'">Loose</button></div>':'')+'</div>';
-     if(dd==='loose')h+='<table style="margin:0 0 6px"><tr><th>Piece (profile)</th><th>Size</th><th class="n">Qty</th></tr>'+d.p.map(function(r){return '<tr><td>'+r[1]+'</td><td>'+d.w+'</td><td class="n">'+r[0]*x.q+'</td></tr>';}).join('')+'</table>';});}
+     });}
    if(!off&&x.q>0&&x.ask){var ix=gmem(x,f,x.ask),cand=f.dlos.map(function(d,i){return i;}).filter(function(i){return x.d[i]!=='built'&&!x.c[i];});
     if(cand.length){h+='<div class="card" style="background:var(--accb);margin:8px 0 0"><div class="nm">Built so far: '+ix.map(function(i){return f.dlos[i].w;}).join(' + ')+'</div><div class="sm" style="margin:2px 0 8px">Pick any other DLO on this frame to build into this section, in any order, or tap Done.</div><div class="row" style="flex-wrap:wrap">'+cand.map(function(i){return '<button data-g="addu" data-i="'+i+'" data-k="'+k+'">Add DLO '+(i+1)+' · '+f.dlos[i].w+'</button>';}).join('')+'<button class="p" data-g="doneu" data-k="'+k+'">Done</button></div></div>';}}
    h+='</div>';});}
@@ -125,7 +125,7 @@ function view(){
   frames(j,S.s,S.e).filter(function(f){return f.pp.length;}).forEach(function(f){var k=key(j,S.s,S.e,f),x=get(k,f),off=f.cut<1;
    h+='<div class="card'+(off?' off':'')+'"><div class="row"><input type="checkbox" data-g="ptick" data-k="'+k+'"'+(x.pp?' checked':'')+(off?' disabled':'')+'><div class="grow"><div class="nm">'+f.n+' <span class="tag">x'+f.q+'</span></div><div class="sm">'+(off?'Nothing cut yet':'Frames cut '+f.cut+' of '+f.q)+'</div></div>'+
    (x.pp?'<div class="step"><button data-g="pdec" data-k="'+k+'">−</button><b>'+x.pq+'</b><button data-g="pinc" data-k="'+k+'">+</button></div>':'')+'</div>'+
-   (x.pp?'<table><tr><th>Size</th><th>Profile</th><th class="n">Qty</th></tr>'+f.pp.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[2]+'</td><td class="n">'+r[1]*x.pq+'</td></tr>';}).join('')+'</table>':'')+'</div>';});}
+   '</div>';});}
  else if(S.v==='print'){h+=printHTML(j);}
  else if(S.v==='review'){h+=bk(S.back||'jobs','Back')+'<h1>Delivery list</h1><div class="sm">'+(j?j.name:'')+'</div>'+review(j);}
  document.getElementById('app').innerHTML=h;var sr0=document.getElementById('synrow');if(sr0)sr0.style.display=S.v==='jobs'?'':'none';
