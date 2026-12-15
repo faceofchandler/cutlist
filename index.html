@@ -187,6 +187,11 @@ body,body.pv{background:#fff!important}
 /* restyle: dense, ruled, plus light mode (look only; no layout or progress-color changes) */
 html[data-mode=light]{--bg:#f5f2ed;--card:#fbf9f5;--card2:#ece7de;--ink:#1f1d1a;--mute:#6b645c;--line:#cfc7ba;--link:#a8252f;--hdr:#ebe6dd;--drop:#9a5a12;--bad:#b3261e;--ok:#2f8a55;--seg:#f1d6d9;--segb:#a8252f;color-scheme:light}
 @media screen{
+main>.pg{display:contents}
+.stk{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:8px}
+.stk .back{min-height:34px;padding:4px 0}
+.stk h1{margin:2px 0 4px!important}
+html{scroll-padding-top:120px}
 .hero .mt{width:26px;height:26px;min-height:0;padding:0;margin-left:6px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:3px;background:transparent;color:var(--mute)}
 .card{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;margin-bottom:4px}
 .jobs .card{padding:8px 0}
@@ -827,8 +832,8 @@ function projHTML(){
   return '<section class="syc"><h3>'+SYS[sy]+'</h3>'+(b?'<table class="mx"><thead><tr><th></th><th class="c">'+SEC.ext+'</th><th class="c">'+SEC.int+'</th></tr></thead><tbody>'+b+'</tbody></table>':'<div class="note">Nothing entered yet.</div>')+'</section>';}
  var grid=p.length===0?'<div class="sysg">'+sysCol('cw')+sysCol('sf')+'</div>':'<div class="jobs">'+opts.map(function(o){var pre=p.concat([o[0]]);
   return '<div class="card"><div><div class="nm">'+o[1]+'</div><div class="note" style="margin:0">'+optCount(P.id,pre)+'</div></div><button class="btn" data-act="nav" data-k="'+o[0]+'">Open</button></div>';}).join('')+'</div>';
- return '<div class="noprint"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
- (p.length===0?'<input class="title" data-pjn="1" placeholder="Job name" aria-label="Job name" value="'+esc(P.name)+'">':'<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1>')+
+ return '<div class="noprint pg"><div class="stk"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
+ (p.length===0?'<input class="title" data-pjn="1" placeholder="Job name" aria-label="Job name" value="'+esc(P.name)+'">':'<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1>')+'</div>'+
  '<div class="row" style="align-items:center;gap:10px;margin:0 0 6px"><p class="sub" style="flex:1;margin:0">'+esc(p.length===0?'Open a list':title)+'</p>'+(p.length===0?'<button class="sm" data-act="hideEmpty">'+(D.hideEmpty?'Show all':'Hide empty')+'</button>':'')+'</div>'+grid+
  (p.length===0?statusHTML(P.id):'')+(p.length===0?'<div class="card" style="margin-top:22px"><b>'+(P.arch?'This job is archived':'Finished with this job?')+'</b><p class="note" style="margin:4px 0 8px">'+(P.arch?'It is off the main page. Restore it to bring the job, its lists and its history back.':'Archive takes the job, all its lists and its history off the main page. Nothing is deleted, and you can restore it any time.')+'</p><button class="btn" data-act="'+(P.arch?'restProj':'archProj')+'" data-id="'+P.id+'" style="width:100%">'+(P.arch?'Restore job':'Archive job')+'</button></div><div style="margin-top:16px"><button class="btn danger" data-act="delProj">Delete this job</button></div>':'')+'</div>';
 }
@@ -1020,8 +1025,8 @@ function sectionHTML(){
  var P=proj(D.pj),p=D.path,sys=p[0],sec=p[1],o=secEnsure(P.id,sys,sec),V=o.v,H=o.h,fl=frameList(V,H);
  function loose(L){var h='';L.rows.forEach(function(r,i){if(!String(r.frame||'').trim()&&(r.len||Object.keys(r.q||{}).some(function(x){return r.q[x];})))h+=rowHTML(L,r,i);});return h?'<div data-jid="'+L.id+'">'+h+'</div>':'';}
  var lv=loose(V),lh=loose(H);
- return '<div class="noprint"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
- '<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1><p class="sub">'+esc(SYS[sys]+' – '+SEC[sec])+'</p>'+
+ return '<div class="noprint pg"><div class="stk"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
+ '<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1></div><p class="sub">'+esc(SYS[sys]+' – '+SEC[sec])+'</p>'+
  '<div class="wcols"><div class="col"><section class="card"><h3>Cut lists</h3><p class="note" style="margin:2px 0 8px">Pick how many of each frame to cut. Verticals and horizontals are separate lists and share drops.</p>'+
  '<div class="row" style="gap:8px"><button class="btn grow" data-act="nav" data-k="cutv">Make vertical cut list</button><button class="btn grow" data-act="nav" data-k="cuth">Make horizontal cut list</button></div></section>'+
  '<section class="card" id="fsum">'+sumHTML(fl,V,H)+'</section>'+
@@ -1049,8 +1054,8 @@ function outHTML(J){var h='';
  if(J.only)h+='<section class="card noprint" style="border-color:var(--link)"><b>Missing pieces list</b><p class="note" style="margin:4px 0 8px">This list only has the pieces that were missing. Printing it puts it in process; completing it counts those frames.</p><button class="btn" data-act="clrOnly">Back to a normal list</button></section>';
  return h;}
 function cutPageHTML(J){
- return '<div class="noprint"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
- '<h1 class="title" style="margin-bottom:10px">'+esc(jt(J))+'</h1>'+
+ return '<div class="noprint pg"><div class="stk"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
+ '<h1 class="title" style="margin-bottom:10px">'+esc(jt(J))+'</h1></div>'+
  outHTML(J)+'<div class="wcols"><div class="col"><section class="card">'+settingsHTML(J)+'</section></div><div class="col"><section class="card" id="fqSec">'+fqPanelHTML(J)+'</section></div></div></div>'+
  '<div id="cutWrap" style="display:block"><h2 id="rtitle"></h2><div class="row noprint" style="margin-bottom:8px"><button class="btn" id="pbtn" data-act="print">Print cut list</button></div><div id="results"></div>'+
  '<p class="note noprint">Kerf comes off every cut; trim comes off each tube end.</p></div>'+
@@ -1058,8 +1063,8 @@ function cutPageHTML(J){
 }
 function pageHTML(){var p=D.path||[];return (p.length===3&&p[2]==='frames')?sectionHTML():projHTML();}
 function jobHTML(J){
- return '<div class="noprint"><button class="back" data-act="up">\u2190 '+esc(backLabel())+'</button>'+
- '<h1 class="title" style="margin-bottom:10px">'+esc(jt(J))+'</h1>'+
+ return '<div class="noprint pg"><div class="stk"><button class="back" data-act="up">\u2190 '+esc(backLabel())+'</button>'+
+ '<h1 class="title" style="margin-bottom:10px">'+esc(jt(J))+'</h1></div>'+
  '<div class="wcols"><div class="col">'+ppDedHTML(J)+'<section class="card">'+settingsHTML(J)+'</section><section class="card">'+profilesHTML(J)+'</section></div><div class="col"><section class="card">'+sizesHTML(J)+'</section><section class="card" id="fqSec">'+fqHTML(J)+'</section></div></div></div>'+
  '<div id="cutWrap" style="display:'+(MK?'block':'none')+'"><section class="card noprint" id="cutSec">'+cutHTML(J)+'</section>'+
  '<h2 id="rtitle"></h2><div class="row noprint" style="margin-bottom:8px"><button class="btn" id="pbtn" data-act="print">Print cut list</button></div><div id="results"></div>'+
