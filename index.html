@@ -747,7 +747,8 @@ function tabBarHTML(){
  tab('t-miss','Missing','<path d="M11 3l9 16H2z"></path><path d="M11 9v4M11 16v.5"></path>')+
  tab('t-done','Completed','<path d="M4 11l5 5 9-10"></path>')+
  tab('t-arch','Archive','<rect x="3" y="4" width="16" height="4" rx="1"></rect><path d="M4 8v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M9 12h4"></path>');}
-function tabGo(id){var onHome=!D.pj&&!D.cur&&!(D.path&&D.path.length);if(!onHome){RPB=false;MK=false;D.cur=null;D.pj=null;D.path=[];draw();}setTimeout(function(){jumpTo(id);},40);}
+function tabGo(id){if(id==='t-arch'){ARCHV=true;RPB=false;MK=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);return;}
+ var wasA=ARCHV;ARCHV=false;var onHome=!wasA&&!D.pj&&!D.cur&&!(D.path&&D.path.length);if(!onHome){RPB=false;MK=false;D.cur=null;D.pj=null;D.path=[];draw();}setTimeout(function(){jumpTo(id);},40);}
 window.tabGo=tabGo;
 function jumpTo(id){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
 window.jumpTo=jumpTo;
@@ -756,12 +757,18 @@ function jobProg(pj){var o=projStats(pj),c=0,t=0,ip=0,m=0;['v','h','pp','cov'].f
  if(!t)return '<div class="pg" aria-hidden="true"></div>';
  var g=Math.min(100,c/t*100),y=Math.min(100-g,ip/t*100),mm=Math.min(100-g-y,m/t*100),r=Math.max(0,100-g-y-mm);
  return '<div class="pg" aria-hidden="true">'+(g>0?'<i class="pg-g" style="width:'+g.toFixed(2)+'%"></i>':'')+(y>0?'<i class="pg-y" style="width:'+y.toFixed(2)+'%"></i>':'')+(mm>0?'<i class="pg-m" style="width:'+mm.toFixed(2)+'%"></i>':'')+(r>0.001?'<i class="pg-r" style="width:'+r.toFixed(2)+'%"></i>':'')+'</div>';}
-function archHTML(ar){
- var h='<h3 id="t-arch" style="margin:26px 0 6px">Archive</h3>';
- if(!ar.length)return '<div id="t-archw">'+h+'<div class="empty">Jobs you archive show up here. Archiving takes a job, its lists and its history off the main page. Nothing is deleted.</div></div>';
- return '<div id="t-archw">'+h+'<div class="jobs">'+ar.map(function(j){var ft=projFrameTotal(j.id);
-  return '<div class="card"><div class="grow2"><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+ft+' frame'+(ft===1?'':'s')+' \u00b7 archived '+esc(new Date(j.arch).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))+'</div></div>'+
-  '<button class="sm" data-act="open" data-id="'+j.id+'">Open</button><button class="btn" data-act="restProj" data-id="'+j.id+'">Restore</button></div>';}).join('')+'</div></div>';
+var ARCHV=false;
+function archPageHTML(){
+ var ar=D.jobs.filter(function(j){return j.kind==='proj'&&j.arch;}).sort(function(a,b){return b.arch-a.arch;});
+ var hd='<h2 style="margin:6px 0 4px;font:700 28px \'Barlow Semi Condensed\',Barlow,sans-serif">Archive</h2><p class="note" style="margin:0 0 12px">Archived jobs are off the main page. Their lists and history are kept. Restore a job to bring it back.</p>';
+ if(!ar.length)return hd+'<div class="empty">Jobs you archive show up here.</div>';
+ return hd+'<input data-hf="1" placeholder="Search archive (job, list, frame)" aria-label="Search archive" style="margin-bottom:8px"><div id="hlist">'+ar.map(function(j){
+  var ft=projFrameTotal(j.id),nm=j.name||'Untitled job',done=(j.hist||[]).filter(function(h){return h.st!=='proc'&&h.st!=='que';}).sort(function(a,b){return (b.dt||b.t)-(a.dt||a.t);}),open=(j.hist||[]).length-done.length,shown=done.slice(0,50);
+  return '<details class="cj" data-pid="'+esc(j.id)+'"'+(OPENJ[j.id]?' open':'')+'><summary><span style="flex:1;min-width:0;display:flex;flex-direction:column"><span class="cjn">'+esc(nm)+'</span><span class="note" style="margin:2px 0 0">'+ft+' frame'+(ft===1?'':'s')+' \u00b7 '+done.length+(done.length===1?' completed list':' completed lists')+' \u00b7 archived '+esc(new Date(j.arch).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))+'</span></span><span aria-hidden="true">\u25BE</span></summary>'+
+  '<div style="display:flex;gap:8px;padding:10px 10px 0"><button class="btn" data-act="open" data-id="'+j.id+'">Open job</button><button class="btn" data-act="restProj" data-id="'+j.id+'">Restore job</button></div>'+
+  (open?'<div class="note" style="padding:8px 12px 0">'+open+(open===1?' list was':' lists were')+' still in the queue or in process when this job was archived.</div>':'')+
+  '<div class="jobs">'+shown.map(function(h){var ex=D.jobs.some(function(x){return x.id===h.lid;}),txt=(nm+' '+h.lab+' '+h.fr).toLowerCase();
+   return '<div class="card prow" data-txt="'+esc(txt)+'"><div style="flex:1;min-width:0"><div class="nm">'+esc(h.lab)+'</div><div class="note" style="margin:2px 0 0">'+esc(fmtT(h.dt||h.t))+' \u00b7 '+esc(h.fr)+'</div></div>'+(ex?'<button class="sm" data-act="openHist" data-lid="'+h.lid+'" data-hid="'+h.id+'">Open</button>':'')+'</div>';}).join('')+(done.length>shown.length?'<div class="note">Showing the 50 most recent of '+done.length+'.</div>':'')+(!done.length?'<div class="note">No completed lists yet.</div>':'')+'</div></details>';}).join('')+'</div>';
 }
 function homeHTML(){
  var ps=D.jobs.filter(function(j){return j.kind==='proj'&&!j.arch;}),ar=D.jobs.filter(function(j){return j.kind==='proj'&&j.arch;}).sort(function(a,b){return b.arch-a.arch;}),np=0,nq=0;
@@ -777,9 +784,9 @@ function homeHTML(){
  '<h3 id="t-jobs" style="margin:26px 0 6px">Jobs</h3><div class="jobs">'+(ps.map(function(j){var ft=projFrameTotal(j.id),sl=statsLine(j.id);
   return '<div class="card"><div class="grow2"><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+ft+' frame'+(ft===1?'':'s')+'</div>'+jobProg(j.id)+(sl?'<div class="note" style="margin:2px 0 0">'+esc(sl)+'</div>':'')+'</div>'+
   '<button class="btn" data-act="open" data-id="'+j.id+'">Open</button></div>';}).join('')||'<div class="empty">No jobs yet.</div>')+'</div>'+
- '<button class="btn fab" data-act="newJob">+ New job</button>'+'<div id="t-done">'+printedHTML()+'</div>'+archHTML(ar)+syncHTML();
+ '<button class="btn fab" data-act="newJob">+ New job</button>'+'<div id="t-done">'+printedHTML()+'</div>'+syncHTML();
 }
-function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return 'All jobs';if(p.length<=3)return P.name||'Untitled job';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
+function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return ARCHV?'Archive':'All jobs';if(p.length<=3)return P.name||'Untitled job';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
 function statusHTML(pj){
  var ls=plist(pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b);}),out='';
  ls.forEach(function(J){var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;
@@ -1607,7 +1614,7 @@ function savePDF(){
 }
 function draw(){
  var J=cur(),app=document.getElementById('app'),tb=document.getElementById('tabbar');if(tb&&!tb.firstChild)tb.innerHTML=tabBarHTML();
- if(!J){D.cur=null;var Pp=D.pj&&proj(D.pj);app.innerHTML=Pp?pageHTML():homeHTML();document.getElementById('sheet').innerHTML='';fracScan();}else{app.innerHTML=cutPage()?cutPageHTML(J):jobHTML(J);results();fracScan();}
+ if(!J){D.cur=null;var Pp=D.pj&&proj(D.pj);app.innerHTML=Pp?pageHTML():ARCHV?archPageHTML():homeHTML();document.getElementById('sheet').innerHTML='';fracScan();}else{app.innerHTML=cutPage()?cutPageHTML(J):jobHTML(J);results();fracScan();}
  save();
 }
 
@@ -1742,7 +1749,7 @@ document.addEventListener('click',function(e){
  else if(a==='missOpen'){d.mm=1;actOpenHist(d);}
  else if(a==='openHist'){actOpenHist(d);}
  else if(a==='open'){RPB=false;D.pj=d.id;D.path=[];D.cur=null;D.view='all';draw();window.scrollTo(0,0);}
- else if(a==='home'){RPB=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);}
+ else if(a==='home'){ARCHV=false;RPB=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);}
  else if(a==='up'){RPB=false;MK=false;if(D.cur){D.cur=null;D.path=D.path.slice(0,-1);}else if(D.path.length)D.path=D.path.slice(0,-1);else D.pj=null;if(D.path.length&&D.path.length<3)D.path=[];draw();window.scrollTo(0,0);}
  else if(a==='hideEmpty'){D.hideEmpty=!D.hideEmpty;save();draw();}
  else if(a==='archProj'){var AP=proj(d.id||D.pj);if(AP){AP.arch=Date.now();D.pj=null;D.cur=null;D.path=[];save();draw();window.scrollTo(0,0);}}
