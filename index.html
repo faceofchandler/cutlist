@@ -456,7 +456,7 @@ function frameEvent(t,d,isChange){
  renameFrame(V,e,nn);save();sumRefresh();
  var body=document.querySelector('[data-fa="'+id+'"]');if(body&&!body.contains(document.activeElement))body.innerHTML=frameBody(V,H,e);
 }
-function newJob(){return{id:uid(),name:'',stock:'288',saw:'single',kS:'0.125',kD:'0.25',tL:'1',tR:'0',minDrop:'12',minLeft:'2',opt:'precise',relCount:1,profiles:[],fq:{},drops:[],printed:{},maxSizes:'4',rows:[blankRow()]};}
+function newJob(){return{id:uid(),name:'',stock:'288',saw:'single',kS:'0.125',kD:'0.25',tL:'1',tR:'0',minDrop:'12',minLeft:'2',opt:'big',relCount:1,profiles:[],fq:{},drops:[],printed:{},maxSizes:'4',rows:[blankRow()]};}
 function plab(J,i,pl){var n=pname(J.profiles[i],i);return pl&&pl.st!==288?n+' ('+fmt(pl.st)+')':n;}
 function pname(p,i){var a=String(p.pn||'').trim(),b=String(p.name||'').trim();return a&&b?a+' - '+b:(a||b||('Profile '+(i+1)));}
 function dupPN(J){var seen={},d={};J.profiles.forEach(function(p){var k=String(p.pn||'').trim().toLowerCase();if(!k)return;if(seen[k])d[k]=String(p.pn).trim();seen[k]=1;});var a=Object.keys(d).map(function(k){return d[k];});return a.length?'Part number '+a.join(', ')+' is listed more than once. Each part number should be listed once.':'';}
