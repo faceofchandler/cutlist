@@ -8,6 +8,7 @@
 <!-- Copyright 2026 Frame Boss 5000. All rights reserved. Private tool for internal shop use. Not licensed for copying, redistribution, resale or hosting by anyone else. -->
 <title>Frame Boss 5000</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<script>try{if(localStorage.getItem("fb-mode")==="light")document.documentElement.setAttribute("data-mode","light");}catch(e){}</script>
 <style>
 :root{--bg:#1a1c1f;--card:#23262a;--card2:#2a2d31;--ink:#ebe7e3;--mute:#aaa39c;--line:#383c42;--acc:#8f1f27;--accfg:#fff;--link:#f19aa1;--hdr:#121416;--drop:#e8a85a;--bad:#ff8f86;--ok:#6fcf97;--seg:#4a1d23;--segb:#c2505a;
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
@@ -182,6 +183,23 @@ body,body.pv{background:#fff!important}
 #sheet,body.pv #sheet{display:block;max-width:none;margin:0;padding:0}
 #sheet section{break-before:page}
 #sheet section:first-child,#sheet .rp+.pp{break-before:auto}
+}
+/* restyle: dense, ruled, plus light mode (look only; no layout or progress-color changes) */
+html[data-mode=light]{--bg:#f5f2ed;--card:#fbf9f5;--card2:#ece7de;--ink:#1f1d1a;--mute:#6b645c;--line:#cfc7ba;--link:#a8252f;--hdr:#ebe6dd;--drop:#9a5a12;--bad:#b3261e;--ok:#2f8a55;--seg:#f1d6d9;--segb:#a8252f;color-scheme:light}
+@media screen{
+.card{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;margin-bottom:4px}
+.jobs .card{padding:8px 0}
+h2{font-size:18px;margin:16px 0 6px}
+.btn{border-radius:3px;min-height:42px;padding:9px 14px}
+.sm,.x,.ghost,.seg,input,select,textarea,details.opt>summary,.om,.warn2,.hero .dl{border-radius:3px}
+.sm,.x,.ghost{min-height:40px}
+.hero .dl{background:transparent}
+.tiles{gap:0}
+.tile{background:transparent;border-radius:0;padding:6px 8px;min-height:40px;border-width:1px 0 1px 1px}
+.tile:last-child{border-right:1px solid var(--line)}
+.tile b{font-size:22px}
+.nb{border-radius:0;background:transparent}
+details.cj{border-radius:0;background:transparent;border-width:0 0 1px 0}
 }
 </style>
 </head>
@@ -784,7 +802,7 @@ function homeHTML(){
  '<h3 id="t-jobs" style="margin:26px 0 6px">Jobs</h3><div class="jobs">'+(ps.map(function(j){var ft=projFrameTotal(j.id),sl=statsLine(j.id);
   return '<div class="card"><div class="grow2"><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+ft+' frame'+(ft===1?'':'s')+'</div>'+jobProg(j.id)+(sl?'<div class="note" style="margin:2px 0 0">'+esc(sl)+'</div>':'')+'</div>'+
   '<button class="btn" data-act="open" data-id="'+j.id+'">Open</button></div>';}).join('')||'<div class="empty">No jobs yet.</div>')+'</div>'+
- '<button class="btn fab" data-act="newJob">+ New job</button>'+'<div id="t-done">'+printedHTML()+'</div>'+syncHTML();
+ '<button class="btn fab" data-act="newJob">+ New job</button>'+'<div id="t-done">'+printedHTML()+'</div>'+modeHTML()+syncHTML();
 }
 function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return ARCHV?'Archive':'All jobs';if(p.length<=3)return P.name||'Untitled job';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
 function statusHTML(pj){
@@ -813,6 +831,9 @@ function projHTML(){
  '<div class="row" style="align-items:center;gap:10px;margin:0 0 6px"><p class="sub" style="flex:1;margin:0">'+esc(p.length===0?'Open a list':title)+'</p>'+(p.length===0?'<button class="sm" data-act="hideEmpty">'+(D.hideEmpty?'Show all':'Hide empty')+'</button>':'')+'</div>'+grid+
  (p.length===0?statusHTML(P.id):'')+(p.length===0?'<div class="card" style="margin-top:22px"><b>'+(P.arch?'This job is archived':'Finished with this job?')+'</b><p class="note" style="margin:4px 0 8px">'+(P.arch?'It is off the main page. Restore it to bring the job, its lists and its history back.':'Archive takes the job, all its lists and its history off the main page. Nothing is deleted, and you can restore it any time.')+'</p><button class="btn" data-act="'+(P.arch?'restProj':'archProj')+'" data-id="'+P.id+'" style="width:100%">'+(P.arch?'Restore job':'Archive job')+'</button></div><div style="margin-top:16px"><button class="btn danger" data-act="delProj">Delete this job</button></div>':'')+'</div>';
 }
+function curMode(){return document.documentElement.getAttribute('data-mode')==='light'?'light':'dark';}
+function setMode(m){try{localStorage.setItem('fb-mode',m);}catch(e){}if(m==='light')document.documentElement.setAttribute('data-mode','light');else document.documentElement.removeAttribute('data-mode');var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('content',m==='light'?'#ebe6dd':'#121416');}
+function modeHTML(){var m=curMode();return '<div class="card noprint" style="margin-top:18px"><h3>Look</h3><div class="seg" style="margin:8px 0 0"><button data-act="mode" data-v="dark" class="'+(m==='dark'?'on':'')+'">Dark</button><button data-act="mode" data-v="light" class="'+(m==='light'?'on':'')+'">Light</button></div></div>';}
 function syncHTML(){
  if(D.sync.url)return '<div class="card noprint" style="margin-top:18px"><h3>Sync</h3><p class="note" id="syMsg" style="margin:4px 0 8px">'+esc(syncStatus||'Sync is on.')+'</p><div class="row"><button class="sm grow" data-act="syncNow">Sync now</button><button class="sm" data-act="syncOff">Turn off</button></div></div>';
  return '<div class="card noprint" style="margin-top:18px"><h3>Sync between devices</h3><p class="note" style="margin:4px 0 8px">Keeps your jobs the same on your phone and laptop through a Google Sheet. One-time setup, about 5 minutes.</p>'+
@@ -1771,6 +1792,7 @@ document.addEventListener('click',function(e){
  else if(a==='dropDel'){if(!J)return;if(!b.dataset.armed){slideArm(b,'Slide to delete this drop');return;}J.drops=J.drops.filter(function(x){return x.id!==d.id;});draw();}
  else if(a==='syncOn'){var u=(document.getElementById('syURL').value||'').trim();if(!/^https:\/\/script\.google\.com\/.+/.test(u)){setSyncMsg('That does not look like a Google script URL. It starts with https://script.google.com/');return;}D.sync.url=u;D.sync.pushed={};save();draw();doSync();}
  else if(a==='syncNow'){doSync();}
+ else if(a==='mode'){setMode(d.v);draw();}
  else if(a==='syncOff'){D.sync.url='';syncStatus='';save();draw();}
  else if(a==='gsCopy'){var ta=document.getElementById('gsCode');ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}setSyncMsg(ok?'Script copied.':'Tap the script box, select all, and copy.');}
  else if(a==='pvback'){var wasRP=REPRINT;REPRINT=false;RPB=false;MARKS=null;document.body.classList.remove('mm');document.body.classList.remove('pv');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(wasRP){MK=false;D.cur=null;D.pj=null;D.path=[];D.view='all';draw();}else if(cur())results();window.scrollTo(0,0);}
