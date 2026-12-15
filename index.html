@@ -187,6 +187,8 @@ body,body.pv{background:#fff!important}
 /* restyle: dense, ruled, plus light mode (look only; no layout or progress-color changes) */
 html[data-mode=light]{--bg:#f5f2ed;--card:#fbf9f5;--card2:#ece7de;--ink:#1f1d1a;--mute:#6b645c;--line:#cfc7ba;--link:#a8252f;--hdr:#ebe6dd;--drop:#9a5a12;--bad:#b3261e;--ok:#2f8a55;--seg:#f1d6d9;--segb:#a8252f;color-scheme:light}
 @media screen{
+.lft{display:block;border:0;background:transparent;padding:2px 0;margin:0 0 6px;min-height:0;font:inherit;font-weight:700;color:var(--link);text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.lft:hover{text-decoration-style:solid}
 main>.pg{display:contents}
 .stk{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:8px}
 .stk .back{min-height:34px;padding:4px 0}
@@ -1044,7 +1046,7 @@ function fqPanelHTML(J){
  gs.forEach(function(g){var t=parseInt(ftv(J,g.key))||0,p=parseInt(pqv(J,g.key))||0;(t>0&&p>=t?comp:inc).push(g);});
  function row(g){var L=parse(g.len),nm=g.unnamed?'No frame name'+(L>0?' · '+fmt(L):''):esc(g.name),t=parseInt(ftv(J,g.key))||0,c=clrv(J,g.key),an=esc(g.unnamed?'No frame name':g.name);
   return '<div class="pr"><div class="r1"><b style="flex:1;font:700 17px \'Barlow Semi Condensed\',Barlow,sans-serif">'+nm+(c?' · '+esc(c):'')+'</b><span class="note" style="margin:0">'+t+' total</span></div>'+
-  '<div class="note" data-left="'+esc(g.key)+'" style="margin:0 0 6px;font-weight:700">'+leftN(J,g.key)+' left to print'+(ipv(J,g.key)?' \u00b7 '+ipv(J,g.key)+' in process':'')+'</div>'+
+  '<button type="button" class="note lft" data-act="fillLeft" data-left="'+esc(g.key)+'" title="Add the balance to Cut now">'+leftN(J,g.key)+' left to print'+(ipv(J,g.key)?' \u00b7 '+ipv(J,g.key)+' in process':'')+'</button>'+
   '<div class="qs"><div><label>Cut now</label><input inputmode="numeric" enterkeyhint="next" data-fq="'+esc(g.key)+'" data-rc="1" placeholder="0" aria-label="'+an+' frames to cut now" value="'+esc(fqv(J,g.key,1))+'"></div>'+
   '<div><label>Completed so far</label><input inputmode="numeric" enterkeyhint="next" data-fp="'+esc(g.key)+'" placeholder="0" aria-label="'+an+' completed so far" value="'+esc(pqv(J,g.key))+'"></div></div></div>';}
  return '<h3>Frames to cut</h3><p class="note" style="margin:2px 0 8px">How many of each frame to cut now. Every quantity starts at 0. The list builds below as you enter them.</p>'+
@@ -1805,6 +1807,7 @@ document.addEventListener('click',function(e){
  else if(a==='pdf'){savePDF();}
  else if(a==='addFrame'){var o2=secOf();if(o2){frameList(o2.v,o2.h);var ne={id:'f'+uid(),name:'',q:'1'};o2.v.fn.push(ne);FOPEN={};FOPEN[ne.id]=true;draw();var ni=document.querySelector('[data-frn="'+ne.id+'"]');if(ni)ni.focus();}}
  else if(a==='togFrame'){if(FOPEN[d.fid])delete FOPEN[d.fid];else FOPEN[d.fid]=true;draw();}
+ else if(a==='fillLeft'){var pr0=b.closest('.pr'),in0=pr0&&pr0.querySelector('[data-fq]');if(in0){in0.value=String(leftN(J,d.left));in0.dispatchEvent(new Event('input',{bubbles:true}));}}
  else if(a==='delFrame'){var o3=secOf(),fe=o3&&(o3.v.fn||[]).filter(function(x){return x.id===d.fid;})[0];
   if(fe){var kk3=fk(fe.name),hr=!!kk3&&secLists(o3.v).some(function(L){return L.rows.some(function(r){return fk(r.frame)===kk3;});});
    if(!hr||b.dataset.armed){removeFrame(o3.v,fe);draw();}
