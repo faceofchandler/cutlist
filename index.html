@@ -260,8 +260,52 @@ function list_(rows) {
   return rows.map(function (r) { return { id: r.id, t: r.t, del: r.del, data: r.data }; });
 }
 
+// Phone widget. Writes only to the 'Widget list' and 'Widget done' tabs, never to Jobs.
+var WL = 'Widget list', WD = 'Widget done';
+
+function wtab_(name, head) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var s = ss.getSheetByName(name);
+  if (!s) {
+    s = ss.insertSheet(name);
+    if (head) s.getRange(1, 1, 1, head.length).setValues([head]);
+  }
+  return s;
+}
+
+function widget_(rows) {
+  var lists = [], seen = {}, old = Date.now() - 14 * 86400000;
+  rows.forEach(function (r) {
+    if (r.del || !r.data) return;
+    var j;
+    try { j = JSON.parse(r.data); } catch (x) { return; }
+    if (!j || j.kind !== 'proj' || !j.hist) return;
+    j.hist.forEach(function (h) {
+      (h.wn || []).forEach(function (id) { seen[id] = 1; });
+      if (!j.arch && h.st === 'proc') lists.push({ id: h.id, job: j.name || '', lab: h.lab || '', fr: h.fr || '', ord: h.ord !== undefined ? h.ord : h.t });
+    });
+  });
+  lists.sort(function (a, b) { return a.ord - b.ord; });
+  wtab_(WL).getRange(1, 1, 1, 2).setValues([[JSON.stringify(lists.slice(0, 100)), Date.now()]]);
+  var d = wtab_(WD, ['note', 'list', 'time', 'kind', 'of']), notes = [];
+  if (d.getLastRow() >= 2) {
+    var v = d.getRange(2, 1, d.getLastRow() - 1, 5).getValues();
+    for (var i = v.length - 1; i >= 0; i--) {
+      var id = String(v[i][0] || ''), t = Number(v[i][2]) || 0;
+      if (!id || seen[id] || t < old) { d.deleteRow(i + 2); continue; }
+      notes.push({ id: id, list: String(v[i][1]), t: t, kind: String(v[i][3] || 'done'), of: String(v[i][4] || '') });
+    }
+  }
+  return notes;
+}
+
+function notes_(rows) {
+  try { return widget_(rows); } catch (x) { return []; }
+}
+
 function doGet() {
-  return reply_({ ok: true, jobs: list_(readAll_(tab_())) });
+  var rows = readAll_(tab_());
+  return reply_({ ok: true, jobs: list_(rows), notes: notes_(rows) });
 }
 
 function doPost(e) {
@@ -287,7 +331,7 @@ function doPost(e) {
       byId[id] = { row: row, id: id, t: t, del: del, data: data };
     });
     var all = Object.keys(byId).map(function (k) { return byId[k]; });
-    return reply_({ ok: true, jobs: list_(all) });
+    return reply_({ ok: true, jobs: list_(all), notes: notes_(all) });
   } finally {
     lock.releaseLock();
   }
@@ -355,6 +399,7 @@ function doSync(){
   var res;try{res=JSON.parse(txt);}catch(e){throw new Error('bad');}
   if(!res||!res.ok)throw new Error('bad');
   applyRemote(res.jobs||[]);
+  var w0=wOK;wOK=Array.isArray(res.notes);if(w0!==wOK&&homeIdle())draw();takeNotes(res.notes);
   setSyncMsg('Synced '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
  })
  .catch(function(e){setSyncMsg('Could not sync. Check the sync URL and your connection. Your jobs are still saved on this device.');})
@@ -386,7 +431,22 @@ function applyRemote(list){
 document.addEventListener('focusout',function(){if(syncPendingDraw){setTimeout(function(){var a=document.activeElement;if(syncPendingDraw&&!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))){syncPendingDraw=false;draw();}},300);}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)doSync();});
 window.addEventListener('focus',function(){doSync();});
-setInterval(function(){if(!document.hidden)doSync();},30000);
+setInterval(function(){if(!document.hidden||D.wapply)doSync();runNotes();},30000);
+/* ---------- phone widget: lists marked done on the widget ---------- */
+var wPend=null,wOK=null;
+function homeIdle(){var a=document.activeElement,sh=document.getElementById('sheet');
+ return !cur()&&!(D.pj&&proj(D.pj))&&!ARCHV&&!(sh&&sh.innerHTML.trim())&&!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'));}
+function takeNotes(notes){if(!D.wapply||!Array.isArray(notes))return;wPend=notes;runNotes();}
+function runNotes(){if(!D.wapply||!wPend||!wPend.length||!homeIdle())return;
+ var notes=wPend,by={},ch=false;wPend=null;
+ notes.forEach(function(n){if(n&&n.id&&n.list)(by[n.list]=by[n.list]||[]).push(n);});
+ D.jobs.forEach(function(p){if(p.kind!=='proj'||!p.hist)return;p.hist.forEach(function(h){var L=by[h.id];if(!L)return;h.wn=h.wn||[];
+  var fresh=L.filter(function(n){return h.wn.indexOf(n.id)<0;});if(!fresh.length)return;
+  var undone={};fresh.forEach(function(n){if(n.kind==='undo')undone[n.of]=1;});
+  var go=fresh.some(function(n){return n.kind!=='undo'&&!undone[n.id];});
+  if(go&&!p.arch&&h.st==='proc'){finishHist(p,h);delete MO[h.id];}
+  fresh.forEach(function(n){h.wn.push(n.id);});if(h.wn.length>50)h.wn=h.wn.slice(-50);ch=true;});});
+ if(ch)draw();}
 
 function uid(){return 'p'+Math.random().toString(36).slice(2,9);}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -844,7 +904,15 @@ function curMode(){return document.documentElement.getAttribute('data-mode')==='
 function setMode(m){try{localStorage.setItem('fb-mode',m);}catch(e){}if(m==='light')document.documentElement.setAttribute('data-mode','light');else document.documentElement.removeAttribute('data-mode');var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('content',m==='light'?'#ebe6dd':'#121416');}
 function modeBtn(){var l=curMode()==='light';return '<button type="button" class="mt" data-act="mode" data-v="'+(l?'dark':'light')+'" aria-label="Switch to '+(l?'dark':'light')+' mode" title="'+(l?'Dark':'Light')+' mode"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">'+(l?'<path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/>':'<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/>')+'</svg></button>';}
 function syncHTML(){
- if(D.sync.url)return '<div class="card noprint" style="margin-top:18px"><h3>Sync</h3><p class="note" id="syMsg" style="margin:4px 0 8px">'+esc(syncStatus||'Sync is on.')+'</p><div class="row"><button class="sm grow" data-act="syncNow">Sync now</button><button class="sm" data-act="syncOff">Turn off</button></div></div>';
+ if(D.sync.url)return '<div class="card noprint" style="margin-top:18px"><h3>Sync</h3><p class="note" id="syMsg" style="margin:4px 0 8px">'+esc(syncStatus||'Sync is on.')+'</p><div class="row"><button class="sm grow" data-act="syncNow">Sync now</button><button class="sm" data-act="syncOff">Turn off</button></div>'+
+ '<h3 style="margin-top:14px">Phone widget</h3><p class="note" style="margin:4px 0 8px">'+(wOK===false?'Your sync script is the old one. Update it with the steps below so the widget works.':wOK?'Your sync script is ready for the widget.':'Checking your sync script...')+'</p>'+
+ '<button class="sm" data-act="wapply" style="width:100%">Finish lists marked done on the widget: '+(D.wapply?'On':'Off')+'</button>'+
+ '<p class="note" style="margin:6px 0 8px">Turn this on for one computer only. Lists marked done on the widget get completed here, just like clicking Complete, when this computer is on the main page and you are not typing.</p>'+
+ '<details><summary>Update the sync script</summary><ol class="note" style="padding-left:20px;margin:8px 0">'+
+ '<li>Open your sync sheet, then Extensions, then Apps Script.</li><li>Delete what is in the editor, paste the script below, and click Save.</li>'+
+ '<li>Click Deploy, then Manage deployments. Click the pencil, set Version to New version, and click Deploy. Your sync URL stays the same.</li></ol>'+
+ '<textarea readonly id="gsCode" style="min-height:140px;font:12px monospace" onclick="this.select()">'+esc(document.getElementById('gsSrc').textContent)+'</textarea>'+
+ '<button class="sm" data-act="gsCopy" style="margin:6px 0 0">Copy script</button></details></div>';
  return '<div class="card noprint" style="margin-top:18px"><h3>Sync between devices</h3><p class="note" style="margin:4px 0 8px">Keeps your jobs the same on your phone and laptop through a Google Sheet. One-time setup, about 5 minutes.</p>'+
  '<details><summary>Setup steps</summary><ol class="note" style="padding-left:20px;margin:8px 0">'+
  '<li>Go to sheets.google.com and create a blank sheet.</li><li>Open Extensions, then Apps Script.</li>'+
@@ -1801,6 +1869,7 @@ document.addEventListener('click',function(e){
  else if(a==='dropDel'){if(!J)return;if(!b.dataset.armed){slideArm(b,'Slide to delete this drop');return;}J.drops=J.drops.filter(function(x){return x.id!==d.id;});draw();}
  else if(a==='syncOn'){var u=(document.getElementById('syURL').value||'').trim();if(!/^https:\/\/script\.google\.com\/.+/.test(u)){setSyncMsg('That does not look like a Google script URL. It starts with https://script.google.com/');return;}D.sync.url=u;D.sync.pushed={};save();draw();doSync();}
  else if(a==='syncNow'){doSync();}
+ else if(a==='wapply'){D.wapply=!D.wapply;save();draw();if(D.wapply)doSync();}
  else if(a==='mode'){setMode(d.v);draw();}
  else if(a==='syncOff'){D.sync.url='';syncStatus='';save();draw();}
  else if(a==='gsCopy'){var ta=document.getElementById('gsCode');ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}setSyncMsg(ok?'Script copied.':'Tap the script box, select all, and copy.');}
