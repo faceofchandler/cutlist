@@ -874,9 +874,10 @@ function homeHTML(){
  '<button class="btn fab" data-act="newJob">+ New job</button>'+'<div id="t-done">'+printedHTML()+'</div>'+syncHTML();
 }
 function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return ARCHV?'Archive':'All jobs';if(p.length<=3)return P.name||'Untitled job';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
+function byLeft(J,gs){return gs.map(function(g,i){var t=parseInt(ftv(J,g.key))||0,p=parseInt(pqv(J,g.key))||0;return {g:g,i:i,l:Math.max(0,t-p-ipv(J,g.key))};}).sort(function(a,b){return b.l-a.l||a.i-b.i;}).map(function(x){return x.g;});}
 function statusHTML(pj){
  var ls=plist(pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b);}),out='';
- ls.forEach(function(J){var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;
+ ls.forEach(function(J){var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;gs=byLeft(J,gs);
   out+='<div class="pr"><div class="r1"><b style="flex:1">'+esc(plabel(J))+'</b><button class="sm" data-act="openHist" data-lid="'+J.id+'">Open</button></div>'+gs.map(function(g){
    var t=parseInt(ftv(J,g.key))||0,p=parseInt(pqv(J,g.key))||0,L=parse(g.len),nm=g.unnamed?'No name'+(L>0?' ('+fmt(L)+')':''):g.name;
    return '<div class="note" style="margin:2px 0;color:var(--ink)"><b>'+esc(nm)+'</b>: '+t+' total \u00b7 '+p+' completed \u00b7 '+ipv(J,g.key)+' in process \u00b7 <b>'+Math.max(0,t-p-ipv(J,g.key))+' left</b>'+(p>t?' <span style="color:var(--bad)">(completed more than total)</span>':'')+'</div>';}).join('')+'</div>';});
@@ -1087,7 +1088,7 @@ function frameBlock(V,H,e){
   '<div class="fw" data-frw="'+e.id+'">'+esc(e.warn||'')+'</div><div data-fa="'+e.id+'">'+frameBody(V,H,e)+'</div></div>';
 }
 function sumHTML(fl,V,H){var out='';
- [V,H].forEach(function(J){if(!J)return;var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;
+ [V,H].forEach(function(J){if(!J)return;var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;gs=byLeft(J,gs);
   out+='<div class="pr"><div class="r1"><b style="flex:1">'+esc(plabel(J))+'</b></div>'+gs.map(function(g){var t=parseInt(ftv(J,g.key))||0,p=parseInt(pqv(J,g.key))||0,L=parse(g.len),nm=g.unnamed?'No name'+(L>0?' ('+fmt(L)+')':''):g.name;
    return '<div class="note" style="margin:2px 0;color:var(--ink)"><b>'+esc(nm)+'</b>: '+t+' total \u00b7 '+p+' completed \u00b7 '+ipv(J,g.key)+' in process \u00b7 <b>'+Math.max(0,t-p-ipv(J,g.key))+' left</b>'+(p>t?' <span style="color:var(--bad)">(completed more than total)</span>':'')+'</div>';}).join('')+'</div>';});
  return '<h3 style="margin-bottom:8px">Frame status</h3>'+(out||'<div class="empty">No frames yet.</div>');}
