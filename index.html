@@ -484,6 +484,8 @@ function clrv(J,key){var p=J.pj&&proj(J.pj);return p&&p.colors&&p.colors[key]?p.
 function ftv(J,key){var V=vertsOf(J);if(J.dir==='h'&&V&&key.charAt(0)!=='\u0001')return V.ft&&V.ft[key]!==undefined?V.ft[key]:'1';if(J.ft&&J.ft[key]!==undefined)return J.ft[key];return V?ftv(V,key):'1';}
 function fqv(J,key,k){var o=J.fq&&J.fq[key];if(o&&o[k]!==undefined)return o[k];return k===1?(isSec(J)?'0':ftv(J,key)):'';}
 function pqv(J,key){return J.pq&&J.pq[key]!==undefined?J.pq[key]:'0';}
+function shv(J,key){var n=0;(J.out||[]).forEach(function(r){if(r.key===key)n+=parseInt(r.short)||0;});return n;}
+function shTx(J,key){var n=shv(J,key);return n?' <span style="color:var(--link)">('+n+' with missing pieces)</span>':'';}
 function ipv(J,key){var P=J.pj&&proj(J.pj),n=0;if(P&&P.hist)P.hist.forEach(function(e){if((e.st==='proc'||e.st==='que')&&e.lid===J.id&&e.it&&e.it[key])n+=e.it[key];});return n;}
 function leftN(J,key){return Math.max(0,(parseInt(ftv(J,key))||0)-(parseInt(pqv(J,key))||0)-ipv(J,key));}
 function listFrameTotal(J){return frameGroups(J).reduce(function(a,g){return a+(parseInt(ftv(J,g.key))||0);},0);}
@@ -791,7 +793,7 @@ function missTxt(e){var a=[];(e.pcs||[]).forEach(function(c){if(e.miss&&e.miss[c
 function missPanel(e){
  if(!e.pcs||!e.pcs.length)return '<div class="mp note" style="margin:0">This list was printed before missing pieces could be tracked.</div>';
  var gs={},ord=[];e.pcs.forEach(function(c){if(!gs[c.key]){gs[c.key]={fn:c.fn,fq:c.fq,sz:{},so:[]};ord.push(c.key);}var g=gs[c.key];if(!g.sz[c.sz]){g.sz[c.sz]=[];g.so.push(c.sz);}g.sz[c.sz].push(c);});
- return '<div class="mp"><div class="note" style="margin:0 0 6px">Tick each piece you could not make. A frame with a missing piece stays out of your completed count until it is made.</div>'+ord.map(function(k){var g=gs[k];
+ return '<div class="mp"><div class="note" style="margin:0 0 6px">Tick each piece you could not make. A frame with a missing piece still counts as completed, and is noted as completed with missing pieces until it is made.</div>'+ord.map(function(k){var g=gs[k];
   return '<div style="margin:6px 0"><b>'+esc(g.fn||'No frame name')+' x'+g.fq+'</b>'+g.so.map(function(z){return '<div style="margin:2px 0 2px 8px"><b>'+esc(z)+'</b>'+g.sz[z].map(function(c){return '<label class="mc"><input type="checkbox" data-miss="'+esc(c.id)+'" data-hid="'+e.id+'"'+(e.miss&&e.miss[c.id]?' checked':'')+'><span>'+esc(c.pn)+' x'+(c.q*c.fq)+'</span></label>';}).join('')+'</div>';}).join('')+'</div>';}).join('')+'</div>';}
 function procCmp(a,b){return (a.h.ord!==undefined?a.h.ord:a.h.t)-(b.h.ord!==undefined?b.h.ord:b.h.t);}
 function procAll(){var all=[];D.jobs.forEach(function(p){if(p.kind==='proj'&&!p.arch&&p.hist)p.hist.forEach(function(h){if(h.st==='proc')all.push({p:p,h:h});});});return all.sort(procCmp);}
@@ -865,7 +867,7 @@ function archPageHTML(){
   '<div style="display:flex;gap:8px;padding:10px 10px 0"><button class="btn" data-act="open" data-id="'+j.id+'">Open job</button><button class="btn" data-act="restProj" data-id="'+j.id+'">Restore job</button></div>'+
   (open?'<div class="note" style="padding:8px 12px 0">'+open+(open===1?' list was':' lists were')+' still in the queue or in process when this job was archived.</div>':'')+
   '<div class="jobs">'+shown.map(function(h){var ex=D.jobs.some(function(x){return x.id===h.lid;}),txt=(nm+' '+h.lab+' '+h.fr).toLowerCase();
-   return '<div class="card prow" data-txt="'+esc(txt)+'"><div style="flex:1;min-width:0"><div class="nm">'+esc(h.lab)+'</div><div class="note" style="margin:2px 0 0">'+esc(fmtT(h.dt||h.t))+' \u00b7 '+esc(h.fr)+'</div></div>'+(ex?'<button class="sm" data-act="openHist" data-lid="'+h.lid+'" data-hid="'+h.id+'">Open</button>':'')+'</div>';}).join('')+(done.length>shown.length?'<div class="note">Showing the 50 most recent of '+done.length+'.</div>':'')+(!done.length?'<div class="note">No completed lists yet.</div>':'')+'</div></details>';}).join('')+'</div>';
+   return '<div class="card prow" data-txt="'+esc(txt)+'"><div style="flex:1;min-width:0"><div class="nm">'+esc(h.lab)+'</div><div class="note" style="margin:2px 0 0">'+esc(fmtT(h.dt||h.t))+' \u00b7 '+esc(h.fr)+'</div>'+(h.shN?'<div class="ms" style="font-size:12px;margin-top:2px">Completed, '+h.shN+' frame'+(h.shN===1?'':'s')+' with missing pieces</div>':'')+'</div>'+(ex?'<button class="sm" data-act="openHist" data-lid="'+h.lid+'" data-hid="'+h.id+'">Open</button>':'')+'</div>';}).join('')+(done.length>shown.length?'<div class="note">Showing the 50 most recent of '+done.length+'.</div>':'')+(!done.length?'<div class="note">No completed lists yet.</div>':'')+'</div></details>';}).join('')+'</div>';
 }
 function homeHTML(){
  var ps=D.jobs.filter(function(j){return j.kind==='proj'&&!j.arch;}),ar=D.jobs.filter(function(j){return j.kind==='proj'&&j.arch;}).sort(function(a,b){return b.arch-a.arch;}),np=0,nq=0;
@@ -890,7 +892,7 @@ function statusHTML(pj){
  ls.forEach(function(J){var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;gs=byLeft(J,gs);
   out+='<div class="pr"><div class="r1"><b style="flex:1">'+esc(plabel(J))+'</b><button class="sm" data-act="openHist" data-lid="'+J.id+'">Open</button></div>'+gs.map(function(g){
    var t=parseInt(ftv(J,g.key))||0,p=parseInt(pqv(J,g.key))||0,L=parse(g.len),nm=g.unnamed?'No name'+(L>0?' ('+fmt(L)+')':''):g.name;
-   return '<div class="note" style="margin:2px 0;color:var(--ink)"><b>'+esc(nm)+'</b>: '+t+' total \u00b7 '+p+' completed \u00b7 '+ipv(J,g.key)+' in process \u00b7 <b>'+Math.max(0,t-p-ipv(J,g.key))+' left</b>'+(p>t?' <span style="color:var(--bad)">(completed more than total)</span>':'')+'</div>';}).join('')+'</div>';});
+   return '<div class="note" style="margin:2px 0;color:var(--ink)"><b>'+esc(nm)+'</b>: '+t+' total \u00b7 '+p+' completed'+shTx(J,g.key)+' \u00b7 '+ipv(J,g.key)+' in process \u00b7 <b>'+Math.max(0,t-p-ipv(J,g.key))+' left</b>'+(p>t?' <span style="color:var(--bad)">(completed more than total)</span>':'')+'</div>';}).join('')+'</div>';});
  return out?'<h3 style="margin:22px 0 6px">Frame status</h3><div class="stg">'+out+'</div>':'';
 }
 function projHTML(){
@@ -1080,7 +1082,7 @@ function importHTML(){
 function frameBody(V,H,e){
  var named=!!fk(e.name),k=fk(e.name),tv=parseInt(ftv(V,k))||0;
  function rowsOf(L){var h='';L.rows.forEach(function(r,i){if(named&&fk(r.frame)===k)h+=rowHTML(L,r,i,true);});return h;}
- return named?'<div class="note" style="margin:6px 0 0">Verticals '+(parseInt(pqv(V,k))||0)+' of '+tv+' completed'+(ipv(V,k)?' ('+ipv(V,k)+' in process)':'')+' · Horizontals '+(parseInt(pqv(H,k))||0)+' of '+tv+' completed'+(ipv(H,k)?' ('+ipv(H,k)+' in process)':'')+'</div>'+
+ return named?'<div class="note" style="margin:6px 0 0">Verticals '+(parseInt(pqv(V,k))||0)+' of '+tv+' completed'+shTx(V,k)+(ipv(V,k)?' ('+ipv(V,k)+' in process)':'')+' · Horizontals '+(parseInt(pqv(H,k))||0)+' of '+tv+' completed'+shTx(H,k)+(ipv(H,k)?' ('+ipv(H,k)+' in process)':'')+'</div>'+
   '<div class="sl" style="margin-top:10px">Verticals</div><div data-jid="'+V.id+'">'+rowsOf(V)+'<button class="ghost" data-act="addRowF" data-fid="'+e.id+'">+ Add vertical</button></div>'+
   '<div class="sl" style="margin-top:10px">Horizontals</div><div data-jid="'+H.id+'">'+rowsOf(H)+'<button class="ghost" data-act="addRowF" data-fid="'+e.id+'">+ Add horizontal</button></div>':
   '<p class="note" style="margin:8px 0 0">Name the frame to add its verticals and horizontals.</p>';
@@ -1100,7 +1102,7 @@ function frameBlock(V,H,e){
 function sumHTML(fl,V,H){var out='';
  [V,H].forEach(function(J){if(!J)return;var gs=frameGroups(J).filter(function(g){return (parseInt(ftv(J,g.key))||0)>0;});if(!gs.length)return;gs=byLeft(J,gs);
   out+='<div class="pr"><div class="r1"><b style="flex:1">'+esc(plabel(J))+'</b></div>'+gs.map(function(g){var t=parseInt(ftv(J,g.key))||0,p=parseInt(pqv(J,g.key))||0,L=parse(g.len),nm=g.unnamed?'No name'+(L>0?' ('+fmt(L)+')':''):g.name;
-   return '<div class="note" style="margin:2px 0;color:var(--ink)"><b>'+esc(nm)+'</b>: '+t+' total \u00b7 '+p+' completed \u00b7 '+ipv(J,g.key)+' in process \u00b7 <b>'+Math.max(0,t-p-ipv(J,g.key))+' left</b>'+(p>t?' <span style="color:var(--bad)">(completed more than total)</span>':'')+'</div>';}).join('')+'</div>';});
+   return '<div class="note" style="margin:2px 0;color:var(--ink)"><b>'+esc(nm)+'</b>: '+t+' total \u00b7 '+p+' completed'+shTx(J,g.key)+' \u00b7 '+ipv(J,g.key)+' in process \u00b7 <b>'+Math.max(0,t-p-ipv(J,g.key))+' left</b>'+(p>t?' <span style="color:var(--bad)">(completed more than total)</span>':'')+'</div>';}).join('')+'</div>';});
  return '<h3 style="margin-bottom:8px">Frame status</h3>'+(out||'<div class="empty">No frames yet.</div>');}
 function sumRefresh(){var o=secOf(),el=document.getElementById('fsum');if(o&&el){frameList(o.v,o.h);el.innerHTML=sumHTML(null,o.v,o.h);}}
 function sectionHTML(){
@@ -1369,7 +1371,7 @@ function finishHist(P,e){var J=D.jobs.filter(function(x){return x.id===e.lid;})[
   if(e.redo){var ri=J.out.map(function(x){return x.id;}).indexOf(e.redo);if(ri>=0)e.rmRec=J.out.splice(ri,1)[0];}
   Object.keys(e.it||{}).forEach(function(k){var q=e.it[k],sf=Math.min(q,sh[k]||0);
    if(sf>0){var rc={id:uid(),key:k,short:sf,items:rec[k],ord:Date.now()};J.out.push(rc);e.outIds.push(rc.id);}
-   if(q-sf>0){J.pq[k]=String((parseInt(pqv(J,k))||0)+q-sf);e.cnt[k]=q-sf;}});}
+   e.shN=(e.shN||0)+sf;if(q>0&&!e.redo){J.pq[k]=String((parseInt(pqv(J,k))||0)+q);e.cnt[k]=q;}});}
  e.bu=[];if(J&&e.tb)Object.keys(e.tb).forEach(function(pid){var p=J.profiles.filter(function(x){return x.id===pid;})[0];if(!p)return;var t=e.tb[pid];if(typeof t==='number')t={'':t};
   Object.keys(t).forEach(function(c){var hb=barsHolder(J,p,c),h=hb.p,hcs=colSet(hb.L,h),have=barsFor(h,c,hcs);if(have>0&&t[c]>0){var n=Math.min(have,t[c]);barsSet(h,c,hcs,String(have-n));e.bu.push({lid:hb.L.id,pid:h.id,c:c,n:n});}});});
  e.st='done';e.dt=Date.now();}
