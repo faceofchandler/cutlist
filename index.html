@@ -357,7 +357,7 @@ function migrate(j){
  if(!j.v3){j.ft=j.ft||{};Object.keys(j.fq||{}).forEach(function(k){var o=j.fq[k],t=0,n;if(j.relCount>1){for(n=1;n<=j.relCount;n++)t+=parseInt(o[n])||0;j.ft[k]=String(t);j.fq[k]={1:String(t)};}else if(o[1]!==undefined)j.ft[k]=o[1];});j.relCount=1;j.v3=1;if(!j.printed)j.printed={};}
  j.profiles.forEach(function(p){if(!p.stock)p.stock=j.stock||'288';});
  if(!j.drops)j.drops=[];if(!j.printed)j.printed={};if(!j.maxSizes)j.maxSizes='4';
- if(!j.opt)j.opt='precise';if(j.minLeft===undefined)j.minLeft='2';
+ if(!j.optSet)j.opt='big';if(j.minLeft===undefined)j.minLeft='2';
  j.rows.forEach(function(r){var m=r.m;if(!m||m.v2)return;
   ['L','R'].forEach(function(sd){var o=m[sd];if(!o)return;
    var dx=num(o.x,0),dy=num(o.y,0);
@@ -470,7 +470,7 @@ function pathOf(J){if(J.sec==='door')return[J.sys,J.ds||'ext','door'];if(isSec(J
 function findDoor(pj,sys,ds){var a=plist(pj).filter(function(j){return j.sys===sys&&j.sec==='door'&&(j.ds||'ext')===ds;});return a[0]||null;}
 function openLeaf(){MK=false;var p=D.path,pj=D.pj,cp=p.length===4,dir=cp?(p[3]==='cutv'?'v':'h'):(p[2]==='door'?'':p[2]),isD=p[2]==='door',l=cp?secEnsure(pj,p[0],p[1])[dir]:(isD?findDoor(pj,p[0],p[1]):findList(pj,p[0],p[1],dir));
  if(!l){l=newJob();l.pj=pj;l.sys=p[0];l.sec=isD?'door':p[1];if(isD)l.ds=p[1];l.dir=dir||'';var sib=plist(pj)[0];
-  if(sib)['saw','kS','kD','tL','tR','minDrop','minLeft','opt'].forEach(function(k){l[k]=sib[k];});D.jobs.push(l);}
+  if(sib){['saw','kS','kD','tL','tR','minDrop','minLeft'].forEach(function(k){l[k]=sib[k];});if(sib.optSet){l.opt=sib.opt;l.optSet=1;}}D.jobs.push(l);}
  if(cp){MK=true;l.fq={};l.only=null;l.redo=null;}
  D.cur=l.id;D.view='all';}
 function cur(){for(var i=0;i<D.jobs.length;i++)if(D.jobs[i].id===D.cur)return D.jobs[i];return null;}
@@ -497,7 +497,7 @@ function fk(n){return String(n==null?'':n).trim().toLowerCase();}
 function jobFor(el){var w=el&&el.closest?el.closest('[data-jid]'):null;if(w){var id=w.getAttribute('data-jid');for(var i=0;i<D.jobs.length;i++)if(D.jobs[i].id===id)return D.jobs[i];}return cur();}
 function cutPage(){var p=D.path||[];return p.length===4&&(p[3]==='cutv'||p[3]==='cuth');}
 function mkSecList(pj,sys,sec,dir){var l=newJob();l.rows=[];l.ft={};l.pq={};l.v3=1;l.pj=pj;l.sys=sys;l.sec=sec;l.dir=dir;var sib=plist(pj)[0];
- if(sib)['saw','kS','kD','tL','tR','minDrop','minLeft','opt'].forEach(function(k){l[k]=sib[k];});D.jobs.push(l);return l;}
+ if(sib){['saw','kS','kD','tL','tR','minDrop','minLeft'].forEach(function(k){l[k]=sib[k];});if(sib.optSet){l.opt=sib.opt;l.optSet=1;}}D.jobs.push(l);return l;}
 function secEnsure(pj,sys,sec){return{v:findList(pj,sys,sec,'v')||mkSecList(pj,sys,sec,'v'),h:findList(pj,sys,sec,'h')||mkSecList(pj,sys,sec,'h')};}
 function frameList(V,H){
  var first=!V.fn;V.fn=V.fn||[];V.ft=V.ft||{};var seen={};V.fn.forEach(function(e){seen[fk(e.name)]=1;});
@@ -1905,7 +1905,7 @@ document.addEventListener('click',function(e){
  else if(a==='ovrOn'){OVR[J.id+'|'+d.pid]=true;results();}
  else if(a==='ovrOff'){delete OVR[J.id+'|'+d.pid];results();}
  else if(a==='saw'){J.saw=d.v;draw();}
- else if(a==='opt'){J.opt=d.v;draw();}
+ else if(a==='opt'){J.opt=d.v;J.optSet=1;draw();}
  else if(a==='addPC'){var pp=J.profiles.filter(function(x){return x.id===d.id;})[0],ci=b.parentNode.querySelector('[data-newpc]'),cv0=ci?ci.value.trim():'';if(pp&&cv0){pp.colors=pp.colors||[];if(!pp.colors.some(function(c){return String(c).toLowerCase()===cv0.toLowerCase();}))pp.colors.push(cv0);save();draw();var n2=document.querySelector('[data-newpc="'+d.id+'"]');if(n2)n2.focus();}}
  else if(a==='delPC'){var pd=J.profiles.filter(function(x){return x.id===d.id;})[0];if(pd&&pd.colors){pd.colors.splice(+d.ci,1);save();draw();}}
  else if(a==='addProf'){J.profiles.push({id:uid(),name:'',stock:'288'});draw();var pw=document.querySelector('[data-jid="'+J.id+'"]')||document,ins=pw.querySelectorAll('[data-pnum]');if(ins.length)ins[ins.length-1].focus();}
