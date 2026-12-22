@@ -155,7 +155,7 @@ body.pv #sheet{display:block;max-width:820px;margin:0 auto;padding:12px}
 .jobs .card .grow2{flex:1;min-width:0}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--hdr);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabbar button{border:0;background:transparent;color:var(--mute);font:600 11px Barlow,sans-serif;white-space:nowrap;padding:0 2px;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-.tabbar button svg{width:22px;height:22px}.tabbar button:first-child{color:var(--link)}
+.tabbar button svg{width:22px;height:22px}.tabbar button.on{color:var(--link)}
 .fab{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font:700 17px "Barlow Semi Condensed",Barlow,sans-serif;min-height:50px}
 @media print{.tabbar{display:none!important}}
 body.pv .tabbar{display:none!important}
@@ -278,8 +278,9 @@ html[data-mode=light] .tile{box-shadow:inset 0 1px 4px rgba(0,0,0,.2)}
 .tile.bad b{color:var(--bad)}
 /* stations */
 .stations{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;align-items:start;margin-top:6px}
-.stations>div{background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:inset 0 1px 0 var(--hi);overflow:hidden}
-.stations h3{margin:0!important;padding:9px 14px;background:var(--plate);border-bottom:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi);font-size:15px;display:flex;align-items:center;gap:9px}
+.stations>div{background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:inset 0 1px 0 var(--hi)}
+.stations>div:empty{display:none}
+.stations h3{border-radius:3px 3px 0 0;margin:0!important;padding:9px 14px;background:var(--plate);border-bottom:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi);font-size:15px;display:flex;align-items:center;gap:9px}
 .stations h3:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--rule)}
 #t-proc h3:before{background:var(--amber);box-shadow:0 0 7px var(--amber)}
 #t-que h3:before{background:var(--steel);box-shadow:0 0 7px var(--steel)}
@@ -320,12 +321,19 @@ body.pv{padding-left:0}
 .tabbar button{min-height:72px;border-radius:3px;background:var(--card2);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi),0 2px 0 var(--line);color:var(--mute);font-weight:600;font-size:11.5px;position:relative}
 .tabbar button:hover{background:var(--plate);color:var(--ink)}
 .tabbar button:active{transform:translateY(2px);box-shadow:none}
-.tabbar button:first-child{color:var(--ink)}
-.tabbar button:first-child:after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px var(--amber)}
+.tabbar button.on{color:var(--ink);background:var(--sunk);box-shadow:inset 0 2px 4px rgba(0,0,0,.45);transform:translateY(2px)}
+.tabbar button.on:after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px var(--amber)}
 main{padding-bottom:60px}
 .hero{margin:-18px -24px 20px;padding-left:24px;padding-right:24px}
 }
-@media screen{#sheet h3:after,#sheet h2:after{display:none}}
+@media screen{#sheet h3:after,#sheet h2:after{display:none}
+.cnt{margin-left:auto;font:600 13px var(--mono);color:var(--mute);background:var(--sunk);border:1px solid var(--line);border-radius:3px;padding:1px 8px}
+.more{padding:10px 14px;border-top:1px solid var(--line);box-shadow:0 -1px 0 var(--hi)}
+.more .sm{width:100%}
+.stations.one{grid-template-columns:minmax(0,860px)}
+.stations.one .jobs{display:block!important}
+#t-done .cnt{margin-left:10px}
+}
 @media screen and (max-width:899px){.hero{grid-template-columns:1fr;grid-template-areas:"top" "tiles" "dl"}.hero .dl{min-height:44px}.tile{min-width:0;padding:8px}.tile b{font-size:24px}}
 </style>
 </head>
@@ -914,15 +922,16 @@ function missPanel(e){
   return '<div style="margin:6px 0"><b>'+esc(g.fn||'No frame name')+' x'+g.fq+'</b>'+g.so.map(function(z){return '<div style="margin:2px 0 2px 8px"><b>'+esc(z)+'</b>'+g.sz[z].map(function(c){return '<label class="mc"><input type="checkbox" data-miss="'+esc(c.id)+'" data-hid="'+e.id+'"'+(e.miss&&e.miss[c.id]?' checked':'')+'><span>'+esc(c.pn)+' x'+(c.q*c.fq)+'</span></label>';}).join('')+'</div>';}).join('')+'</div>';}).join('')+'</div>';}
 function procCmp(a,b){return (a.h.ord!==undefined?a.h.ord:a.h.t)-(b.h.ord!==undefined?b.h.ord:b.h.t);}
 function procAll(){var all=[];D.jobs.forEach(function(p){if(p.kind==='proj'&&!p.arch&&p.hist)p.hist.forEach(function(h){if(h.st==='proc')all.push({p:p,h:h});});});return all.sort(procCmp);}
-function histSec(st){
+function histSec(st,lim){
  var all=[];D.jobs.forEach(function(p){if(p.kind==='proj'&&!p.arch&&p.hist)p.hist.forEach(function(h){if(h.st===st)all.push({p:p,h:h});});});
  all.sort(procCmp);
  var ttl=st==='que'?'Queue':'In process';if(!all.length)return '<h3 style="margin:26px 0 6px">'+ttl+'</h3><div class="empty">'+(st==='que'?'Lists you print wait here until you start them.':'Lists you start wait here until your cutter hands back the finished list.')+'</div>';
- return '<h3 style="margin:26px 0 6px">'+ttl+'</h3><div class="jobs">'+all.map(function(x,ix){var e=x.h,ex=D.jobs.some(function(j){return j.id===e.lid;}),mt=Object.keys(e.mp||{}).length;
+ return '<h3 style="margin:26px 0 6px">'+ttl+'<span class="cnt">'+all.length+'</span></h3><div class="jobs">'+all.slice(0,lim||all.length).map(function(x,ix){var e=x.h,ex=D.jobs.some(function(j){return j.id===e.lid;}),mt=Object.keys(e.mp||{}).length;
   return '<div class="card prow"><div style="flex:1;min-width:0"><div class="nm">'+(st==='que'?'<span class="qn">'+(ix+1)+'</span>':'')+esc(x.p.name||'Untitled job')+' \u2013 '+esc(e.lab)+'</div><div class="note" style="margin:2px 0 0">'+esc(fmtT(e.t))+' \u00b7 '+esc(e.fr)+'</div>'+(e.redo?'<div class="note" style="margin:2px 0 0">Missing pieces list</div>':'')+(mt?'<div class="ms" style="font-size:12px;margin-top:2px">'+mt+' piece'+(mt===1?'':'s')+' marked missing</div>':'')+'</div>'+
-  '<details class="opt"><summary>Options <span aria-hidden="true">\u25BE</span></summary><div class="om">'+(ex?'<button class="btn" data-act="openHist" data-lid="'+e.lid+'" data-hid="'+e.id+'">Open</button>':'')+(st==='que'?'<button class="btn" data-act="startHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Move to in process</button>':'<button class="btn" data-act="doneHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Complete</button><button class="btn" data-act="queHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Move back to queue</button><button class="btn" data-act="missOpen" data-lid="'+e.lid+'" data-hid="'+e.id+'">Missing pieces</button>')+'<div class="mv"><button class="btn" aria-label="Move up" data-act="moveHist" data-dir="-1" data-hid="'+e.id+'"'+(ix===0?' disabled':'')+'>\u25B2 Up</button><button class="btn" aria-label="Move down" data-act="moveHist" data-dir="1" data-hid="'+e.id+'"'+(ix===all.length-1?' disabled':'')+'>\u25BC Down</button></div><button class="btn danger" data-act="delHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Delete</button></div></details></div>';}).join('')+'</div>';}
-function procHTML(){return histSec('proc');}
-function queHTML(){return histSec('que');}
+  '<details class="opt"><summary>Options <span aria-hidden="true">\u25BE</span></summary><div class="om">'+(ex?'<button class="btn" data-act="openHist" data-lid="'+e.lid+'" data-hid="'+e.id+'">Open</button>':'')+(st==='que'?'<button class="btn" data-act="startHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Move to in process</button>':'<button class="btn" data-act="doneHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Complete</button><button class="btn" data-act="queHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Move back to queue</button><button class="btn" data-act="missOpen" data-lid="'+e.lid+'" data-hid="'+e.id+'">Missing pieces</button>')+'<div class="mv"><button class="btn" aria-label="Move up" data-act="moveHist" data-dir="-1" data-hid="'+e.id+'"'+(ix===0?' disabled':'')+'>\u25B2 Up</button><button class="btn" aria-label="Move down" data-act="moveHist" data-dir="1" data-hid="'+e.id+'"'+(ix===all.length-1?' disabled':'')+'>\u25BC Down</button></div><button class="btn danger" data-act="delHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Delete</button></div></details></div>';}).join('')+'</div>'+moreBtn(st,all.length,lim);}
+function moreBtn(k,n,lim){return lim&&n>lim?'<div class="more"><button type="button" class="sm" data-act="showSec" data-s="'+k+'">Show all '+n+'</button></div>':'';}
+function procHTML(lim){return histSec('proc',lim);}
+function queHTML(lim){return histSec('que',lim);}
 function archP(id){var P=proj(id);return !!(P&&P.arch);}
 function missAll(){var a=[],busy={};D.jobs.forEach(function(P){if(P.hist)P.hist.forEach(function(h){if(h.redo&&(h.st==='que'||h.st==='proc'))busy[h.redo]=1;});});D.jobs.forEach(function(J){if(J.dir&&J.out&&!archP(J.pj))J.out.forEach(function(r){if(!busy[r.id])a.push({J:J,r:r});});});return a.sort(function(x,y){return (x.r.ord||0)-(y.r.ord||0);});}
 function missSetup(MJ,RC){MJ.fq={};MJ.fq[RC.key]={1:String(RC.short||1)};MJ.only={};
@@ -935,38 +944,43 @@ function missOrder(J,RC){var sv={fq:J.fq,only:J.only,redo:J.redo},rows=[];
 function missOrderHTML(J,RC){var rows=missOrder(J,RC).filter(function(x){return x.tubes>0;});
  if(!rows.length)return '';
  return '<div class="note" style="margin:4px 0 0">Order: '+rows.map(function(x){return esc(x.label)+' \u00d7 '+x.tubes;}).join(', ')+'</div>';}
-function missHTML(){var all=missAll();if(!all.length)return '';
- return '<h3 style="margin:26px 0 6px">Waiting on material</h3><p class="note" style="margin:0 0 8px">Pieces that were marked missing, each with its own pull list. When the material shows up, tap Print and it goes in the queue. Put the most urgent at the top.</p><div class="jobs">'+all.map(function(x,ix){var J=x.J,r=x.r,P=proj(J.pj),fn=(J.rows.filter(function(w){return fkey(w)===r.key;})[0]||{}).frame||'No frame name';
+function missHTML(lim){var all=missAll();if(!all.length)return '';
+ return '<h3 style="margin:26px 0 6px">Waiting on material<span class="cnt">'+all.length+'</span></h3><p class="note" style="margin:0 0 8px">Pieces that were marked missing, each with its own pull list. When the material shows up, tap Print and it goes in the queue. Put the most urgent at the top.</p><div class="jobs">'+all.slice(0,lim||all.length).map(function(x,ix){var J=x.J,r=x.r,P=proj(J.pj),fn=(J.rows.filter(function(w){return fkey(w)===r.key;})[0]||{}).frame||'No frame name';
   var tx=(r.items||[]).map(function(it){return (it.sz||'')+' '+(it.pn||'')+(it.n>1?' x'+it.n:'');});
   var rd=!!r.ordered,rc=rd?'':'color:var(--bad)';
   return '<div class="card prow"><div style="flex:1;min-width:0"><div class="nm" style="'+rc+'">'+esc((P&&P.name)||'Untitled job')+' \u2013 '+esc(plabel(J))+'</div><div class="note" style="margin:2px 0 0"><b>'+esc(fn)+'</b>'+(r.short?' \u00b7 '+r.short+' frame'+(r.short===1?'':'s')+' short':'')+'</div>'+missOrderHTML(J,r)+'</div>'+
-  '<details class="opt"><summary>Options <span aria-hidden="true">\u25BE</span></summary><div class="om"><button class="btn" data-act="missOrd" data-lid="'+J.id+'" data-oid="'+r.id+'">'+(rd?'\u2611 Material ordered (tap to undo)':'\u2610 Mark material ordered')+'</button><button class="btn" data-act="missPrint" data-lid="'+J.id+'" data-oid="'+r.id+'">Print</button><button class="btn" data-act="mkOut" data-lid="'+J.id+'" data-oid="'+r.id+'">Open</button><div class="mv"><button class="btn" aria-label="Move up" data-act="moveMiss" data-dir="-1" data-oid="'+r.id+'"'+(ix===0?' disabled':'')+'>\u25B2 Up</button><button class="btn" aria-label="Move down" data-act="moveMiss" data-dir="1" data-oid="'+r.id+'"'+(ix===all.length-1?' disabled':'')+'>\u25BC Down</button></div><button class="btn danger" data-act="delMiss" data-lid="'+J.id+'" data-oid="'+r.id+'">Delete</button></div></details></div>';}).join('')+'</div>';}
+  '<details class="opt"><summary>Options <span aria-hidden="true">\u25BE</span></summary><div class="om"><button class="btn" data-act="missOrd" data-lid="'+J.id+'" data-oid="'+r.id+'">'+(rd?'\u2611 Material ordered (tap to undo)':'\u2610 Mark material ordered')+'</button><button class="btn" data-act="missPrint" data-lid="'+J.id+'" data-oid="'+r.id+'">Print</button><button class="btn" data-act="mkOut" data-lid="'+J.id+'" data-oid="'+r.id+'">Open</button><div class="mv"><button class="btn" aria-label="Move up" data-act="moveMiss" data-dir="-1" data-oid="'+r.id+'"'+(ix===0?' disabled':'')+'>\u25B2 Up</button><button class="btn" aria-label="Move down" data-act="moveMiss" data-dir="1" data-oid="'+r.id+'"'+(ix===all.length-1?' disabled':'')+'>\u25BC Down</button></div><button class="btn danger" data-act="delMiss" data-lid="'+J.id+'" data-oid="'+r.id+'">Delete</button></div></details></div>';}).join('')+'</div>'+moreBtn('miss',all.length,lim);}
 var OPENJ={};
 function filterDone(q){[].forEach.call(document.querySelectorAll('#hlist details.cj'),function(g){var n=0;[].forEach.call(g.querySelectorAll('.prow'),function(r){var m=!q||r.dataset.txt.indexOf(q)>=0;r.style.display=m?'':'none';if(m)n++;});g.style.display=n?'':'none';g.open=q?n>0:!!OPENJ[g.dataset.pid];});}
 document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('details.cj>summary');if(s){var g=s.parentNode;OPENJ[g.dataset.pid]=!g.open;}},true);
-function printedHTML(){
+function printedHTML(lim){
  var by={};D.jobs.forEach(function(p){if(p.kind==='proj'&&!p.arch&&p.hist)p.hist.forEach(function(h){if(h.st!=='proc'&&h.st!=='que'){(by[p.id]=by[p.id]||{p:p,items:[]}).items.push(h);}});});
  var gs=Object.keys(by).map(function(k){var g=by[k];g.items.sort(function(a,b){return (b.dt||b.t)-(a.dt||a.t);});g.last=g.items[0].dt||g.items[0].t;return g;});
  gs.sort(function(a,b){return b.last-a.last;});
- var hd='<h3 style="margin:26px 0 6px">Completed lists</h3>';
+ var hd='<h3 style="margin:26px 0 6px">Completed lists<span class="cnt">'+gs.length+'</span></h3>',allN=gs.length;
  if(!gs.length)return hd+'<div class="empty">Lists you complete show up here.</div>';
- return hd+'<input data-hf="1" placeholder="Search completed lists (job, list, frame)" aria-label="Search completed lists" style="margin-bottom:8px"><div id="hlist">'+gs.map(function(g){
+ if(lim&&gs.length<=lim)lim=0;
+ if(lim)gs=gs.slice(0,lim);
+ return hd+(lim?'':'<input data-hf="1" placeholder="Search completed lists (job, list, frame)" aria-label="Search completed lists" style="margin-bottom:8px">')+'<div id="hlist">'+gs.map(function(g){
   var p=g.p,nm=p.name||'Untitled job',shown=g.items.slice(0,50);
   return '<details class="cj" data-pid="'+esc(p.id)+'"'+(OPENJ[p.id]?' open':'')+'><summary><span style="flex:1;min-width:0;display:flex;flex-direction:column"><span class="cjn">'+esc(nm)+'</span><span class="note" style="margin:2px 0 0">'+g.items.length+(g.items.length===1?' list':' lists')+' \u00b7 last '+esc(fmtT(g.last))+'</span></span><span aria-hidden="true">\u25BE</span></summary><div class="jobs">'+shown.map(function(h){
    var ex=D.jobs.some(function(j){return j.id===h.lid;}),txt=(nm+' '+h.lab+' '+h.fr).toLowerCase();
    return '<div class="card prow" data-txt="'+esc(txt)+'"><div style="flex:1;min-width:0"><div class="nm">'+esc(h.lab)+'</div><div class="note" style="margin:2px 0 0">'+esc(fmtT(h.dt||h.t))+' \u00b7 '+esc(h.fr)+'</div></div>'+
-   '<details class="opt"><summary>Options <span aria-hidden="true">\u25BE</span></summary><div class="om">'+(ex?'<button class="btn" data-act="openHist" data-lid="'+h.lid+'" data-hid="'+h.id+'">Open</button>':'')+'<button class="btn" data-act="undoHist" data-pid="'+p.id+'" data-hid="'+h.id+'">Move back to in process</button><button class="btn danger" data-act="delHist" data-pid="'+p.id+'" data-hid="'+h.id+'">Delete</button></div></details></div>';}).join('')+(g.items.length>shown.length?'<div class="note">Showing the 50 most recent of '+g.items.length+'.</div>':'')+'</div></details>';}).join('')+'</div>';
+   '<details class="opt"><summary>Options <span aria-hidden="true">\u25BE</span></summary><div class="om">'+(ex?'<button class="btn" data-act="openHist" data-lid="'+h.lid+'" data-hid="'+h.id+'">Open</button>':'')+'<button class="btn" data-act="undoHist" data-pid="'+p.id+'" data-hid="'+h.id+'">Move back to in process</button><button class="btn danger" data-act="delHist" data-pid="'+p.id+'" data-hid="'+h.id+'">Delete</button></div></details></div>';}).join('')+(g.items.length>shown.length?'<div class="note">Showing the 50 most recent of '+g.items.length+'.</div>':'')+'</div></details>';}).join('')+'</div>'+moreBtn('done',allN,lim);
 }
 function tabBarHTML(){
- function tab(id,lab,path){return '<button type="button" onclick="tabGo(\''+id+'\')"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">'+path+'</svg>'+lab+'</button>';}
- return tab('t-jobs','Jobs','<rect x="3" y="4" width="16" height="14" rx="2"></rect><path d="M3 9h16"></path>')+
- tab('t-proc','In process','<circle cx="11" cy="11" r="8"></circle><path d="M11 6v5l3 2"></path>')+
- tab('t-que','Queue','<path d="M4 6h14M4 11h14M4 16h9"></path>')+
- tab('t-miss','Missing','<path d="M11 3l9 16H2z"></path><path d="M11 9v4M11 16v.5"></path>')+
- tab('t-done','Completed','<path d="M4 11l5 5 9-10"></path>')+
- tab('t-arch','Archive','<rect x="3" y="4" width="16" height="4" rx="1"></rect><path d="M4 8v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M9 12h4"></path>');}
-function tabGo(id){if(id==='t-arch'){ARCHV=true;RPB=false;MK=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);return;}
- var wasA=ARCHV;ARCHV=false;var onHome=!wasA&&!D.pj&&!D.cur&&!(D.path&&D.path.length);if(!onHome){RPB=false;MK=false;D.cur=null;D.pj=null;D.path=[];draw();}setTimeout(function(){jumpTo(id);},40);}
+ var onK=ARCHV?'arch':SECV?SECV:'jobs';
+ function tab(id,k,lab,path){return '<button type="button"'+(k===onK?' class="on" aria-current="page"':'')+' onclick="tabGo(\''+id+'\')"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">'+path+'</svg>'+lab+'</button>';}
+ return tab('t-jobs','jobs','Jobs','<rect x="3" y="4" width="16" height="14" rx="2"></rect><path d="M3 9h16"></path>')+
+ tab('t-proc','proc','In process','<circle cx="11" cy="11" r="8"></circle><path d="M11 6v5l3 2"></path>')+
+ tab('t-que','que','Queue','<path d="M4 6h14M4 11h14M4 16h9"></path>')+
+ tab('t-miss','miss','Missing','<path d="M11 3l9 16H2z"></path><path d="M11 9v4M11 16v.5"></path>')+
+ tab('t-done','done','Completed','<path d="M4 11l5 5 9-10"></path>')+
+ tab('t-arch','arch','Archive','<rect x="3" y="4" width="16" height="4" rx="1"></rect><path d="M4 8v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M9 12h4"></path>');}
+function tabGo(id){var map={'t-proc':'proc','t-que':'que','t-miss':'miss','t-done':'done'};
+ RPB=false;MK=false;D.cur=null;D.pj=null;D.path=[];
+ if(id==='t-arch'){ARCHV=true;SECV=null;}else if(map[id]){ARCHV=false;SECV=map[id];}else{ARCHV=false;SECV=null;}
+ draw();window.scrollTo(0,0);}
 window.tabGo=tabGo;
 function jumpTo(id){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
 window.jumpTo=jumpTo;
@@ -975,7 +989,9 @@ function jobProg(pj){var o=projStats(pj),c=0,t=0,ip=0,m=0;['v','h','pp','cov'].f
  if(!t)return '<div class="pg" aria-hidden="true"></div>';
  var g=Math.min(100,c/t*100),y=Math.min(100-g,ip/t*100),mm=Math.min(100-g-y,m/t*100),r=Math.max(0,100-g-y-mm);
  return '<div class="pg" aria-hidden="true">'+(g>0?'<i class="pg-g" style="width:'+g.toFixed(2)+'%"></i>':'')+(y>0?'<i class="pg-y" style="width:'+y.toFixed(2)+'%"></i>':'')+(mm>0?'<i class="pg-m" style="width:'+mm.toFixed(2)+'%"></i>':'')+(r>0.001?'<i class="pg-r" style="width:'+r.toFixed(2)+'%"></i>':'')+'</div>';}
-var ARCHV=false;
+var ARCHV=false,SECV=null;
+var SECT={proc:'In process',que:'Queue',miss:'Waiting on material',done:'Completed lists'};
+function secPageHTML(){var k=SECV,h=k==='proc'?procHTML():k==='que'?queHTML():k==='miss'?(missHTML()||'<h3 style="margin:26px 0 6px">Waiting on material</h3><div class="empty">Nothing is waiting on material. Pieces you mark missing show up here.</div>'):printedHTML();return '<div class="stations one"><div id="t-'+(k==='done'?'done':k)+'">'+h+'</div></div>';}
 function archPageHTML(){
  var ar=D.jobs.filter(function(j){return j.kind==='proj'&&j.arch;}).sort(function(a,b){return b.arch-a.arch;});
  var hd='<h2 style="margin:6px 0 4px;font:700 28px \'Barlow Semi Condensed\',Barlow,sans-serif">Archive</h2><p class="note" style="margin:0 0 12px">Archived jobs are off the main page. Their lists and history are kept. Restore a job to bring it back.</p>';
@@ -995,16 +1011,16 @@ function homeHTML(){
  var ico='<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="#e0636d" stroke-width="2"><rect x="2" y="10" width="24" height="8" rx="1"></rect><path d="M9 10v8M17 10v8"></path></svg>';
  function tab(id,lab,path){return '<button type="button" onclick="jumpTo(\''+id+'\')"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">'+path+'</svg>'+lab+'</button>';}
  return '<header class="hero noprint"><div class="top"><h1>'+ico+'Frame Boss 5000</h1><div class="sy"><i'+(D.sync.url?'':' class="off"')+'></i>'+(D.sync.url?'Sync on':'Sync off')+modeBtn()+'</div></div>'+
- '<div class="tiles"><button type="button" class="tile" onclick="jumpTo(\'t-proc\')"><b>'+np+'</b><span>In process</span></button><button type="button" class="tile" onclick="jumpTo(\'t-que\')"><b>'+nq+'</b><span>In queue</span></button>'+
- '<button type="button" class="tile'+(nm?' bad':'')+'" onclick="jumpTo(\'t-miss\')"><b>'+nm+'</b><span>Missing</span></button>'+
+ '<div class="tiles"><button type="button" class="tile" onclick="tabGo(\'t-proc\')"><b>'+np+'</b><span>In process</span></button><button type="button" class="tile" onclick="tabGo(\'t-que\')"><b>'+nq+'</b><span>In queue</span></button>'+
+ '<button type="button" class="tile'+(nm?' bad':'')+'" onclick="tabGo(\'t-miss\')"><b>'+nm+'</b><span>Missing</span></button>'+
  '<button type="button" class="tile" onclick="jumpTo(\'t-jobs\')"><b>'+ps.length+'</b><span>Job'+(ps.length===1?'':'s')+'</span></button></div><a class="dl" href="deliveries.html">Deliveries <span aria-hidden="true">\u203A</span></a></header>'+
- '<div class="stations"><div id="t-proc">'+procHTML()+'</div><div id="t-que">'+queHTML()+'</div><div id="t-miss">'+missHTML()+'</div></div>'+
+ '<div class="stations"><div id="t-proc">'+procHTML(3)+'</div><div id="t-que">'+queHTML(3)+'</div><div id="t-miss">'+missHTML(3)+'</div></div>'+
  '<h3 id="t-jobs" style="margin:26px 0 6px">Jobs</h3><div class="jobs">'+(ps.map(function(j){var ft=projFrameTotal(j.id),sl=statsLine(j.id);
   return '<div class="card"><div class="grow2"><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+ft+' frame'+(ft===1?'':'s')+'</div>'+jobProg(j.id)+(sl?'<div class="note" style="margin:2px 0 0">'+esc(sl)+'</div>':'')+'</div>'+
   '<button class="btn" data-act="open" data-id="'+j.id+'">Open</button></div>';}).join('')||'<div class="empty">No jobs yet.</div>')+'</div>'+
- '<button class="btn fab" data-act="newJob">+ New job</button>'+'<div id="t-done">'+printedHTML()+'</div>'+syncHTML();
+ '<button class="btn fab" data-act="newJob">+ New job</button>'+'<div id="t-done">'+printedHTML(3)+'</div>'+syncHTML();
 }
-function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return ARCHV?'Archive':'All jobs';if(p.length<=3)return P.name||'Untitled job';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
+function backLabel(){var P=proj(D.pj),p=D.path||[];if(!p.length)return ARCHV?'Archive':SECV?SECT[SECV]:'All jobs';if(p.length<=3)return P.name||'Untitled job';var q=p.slice(0,-1);return q.length===0?(P.name||'Untitled job'):(q.length===1?SYS[q[0]]:SYS[q[0]]+' \u2013 '+SEC[q[1]]+(q.length===3?' \u2013 Frames':''));}
 function byLeft(J,gs){return gs.map(function(g,i){var t=parseInt(ftv(J,g.key))||0,p=parseInt(pqv(J,g.key))||0;return {g:g,i:i,l:Math.max(0,t-p-ipv(J,g.key))};}).sort(function(a,b){return b.l-a.l||a.i-b.i;}).map(function(x){return x.g;});}
 function statusHTML(pj){
  var ls=plist(pj).slice().sort(function(a,b){return rankOf(a)-rankOf(b);}),out='';
@@ -1855,8 +1871,8 @@ function savePDF(){
  }).catch(function(){say('Could not start the download.');});
 }
 function draw(){
- var J=cur(),app=document.getElementById('app'),tb=document.getElementById('tabbar');if(tb&&!tb.firstChild)tb.innerHTML=tabBarHTML();
- if(!J){D.cur=null;var Pp=D.pj&&proj(D.pj);app.innerHTML=Pp?pageHTML():ARCHV?archPageHTML():homeHTML();document.getElementById('sheet').innerHTML='';fracScan();}else{app.innerHTML=cutPage()?cutPageHTML(J):jobHTML(J);results();fracScan();}
+ var J=cur(),app=document.getElementById('app'),tb=document.getElementById('tabbar');if(tb)tb.innerHTML=tabBarHTML();
+ if(!J){D.cur=null;var Pp=D.pj&&proj(D.pj);app.innerHTML=Pp?pageHTML():ARCHV?archPageHTML():SECV?secPageHTML():homeHTML();document.getElementById('sheet').innerHTML='';fracScan();}else{app.innerHTML=cutPage()?cutPageHTML(J):jobHTML(J);results();fracScan();}
  save();
 }
 
@@ -1971,7 +1987,8 @@ document.addEventListener('click',function(e){
  document.querySelectorAll('details.opt[open]').forEach(function(dd){if(!dd.contains(e.target))dd.removeAttribute('open');});
  var mi=e.target.closest&&e.target.closest('i[data-m]');if(mi&&MARKS&&document.body.classList.contains('mm')){var mid=mi.getAttribute('data-m');if(MARKS[mid])delete MARKS[mid];else MARKS[mid]=1;mi.classList.toggle('mi',!!MARKS[mid]);save();return;}
  var b=e.target.closest('button[data-act]');if(!b)return;var a=b.dataset.act,J=jobFor(b),d=b.dataset;
- if(a==='newJob'){var np={id:'P'+uid(),kind:'proj',name:'',rows:[],t:Date.now()};D.jobs.push(np);D.pj=np.id;D.path=[];D.cur=null;D.view='all';draw();var ti=document.querySelector('.title');if(ti)ti.focus();}
+ if(a==='showSec'){tabGo({proc:'t-proc',que:'t-que',miss:'t-miss',done:'t-done'}[d.s]);}
+ else if(a==='newJob'){var np={id:'P'+uid(),kind:'proj',name:'',rows:[],t:Date.now()};D.jobs.push(np);D.pj=np.id;D.path=[];D.cur=null;D.view='all';draw();var ti=document.querySelector('.title');if(ti)ti.focus();}
  else if(a==='delHist'){if(!b.dataset.armed){slideArm(b);}
   else{var PH=proj(d.pid);if(PH&&PH.hist){var he=PH.hist.filter(function(x){return x.id===d.hid;})[0];if(he){if(he.st!=='proc'&&he.st!=='que')reverseHist(he);PH.hist=PH.hist.filter(function(x){return x.id!==d.hid;});save();draw();}}}}
  else if(a==='queHist'){var PQ=proj(d.pid),hq=PQ&&PQ.hist&&PQ.hist.filter(function(x){return x.id===d.hid;})[0];if(hq&&hq.st==='proc'){var lo=0;D.jobs.forEach(function(p){if(p.hist)p.hist.forEach(function(h){if(h.st==='que'){var o=h.ord!==undefined?h.ord:h.t;if(o<lo||!lo)lo=o;}});});hq.st='que';hq.ord=lo?lo-1:Date.now();save();draw();}}
@@ -1991,7 +2008,7 @@ document.addEventListener('click',function(e){
  else if(a==='missOpen'){d.mm=1;actOpenHist(d);}
  else if(a==='openHist'){actOpenHist(d);}
  else if(a==='open'){RPB=false;D.pj=d.id;D.path=[];D.cur=null;D.view='all';draw();window.scrollTo(0,0);}
- else if(a==='home'){ARCHV=false;RPB=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);}
+ else if(a==='home'){ARCHV=false;SECV=null;RPB=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);}
  else if(a==='up'){RPB=false;MK=false;if(D.cur){D.cur=null;D.path=D.path.slice(0,-1);}else if(D.path.length)D.path=D.path.slice(0,-1);else D.pj=null;if(D.path.length&&D.path.length<3)D.path=[];draw();window.scrollTo(0,0);}
  else if(a==='hideEmpty'){D.hideEmpty=!D.hideEmpty;save();draw();}
  else if(a==='archProj'){var AP=proj(d.id||D.pj);if(AP){AP.arch=Date.now();D.pj=null;D.cur=null;D.path=[];save();draw();window.scrollTo(0,0);}}
