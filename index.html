@@ -611,7 +611,7 @@ function fqv(J,key,k){var o=J.fq&&J.fq[key];if(o&&o[k]!==undefined)return o[k];r
 function pqv(J,key){return J.pq&&J.pq[key]!==undefined?J.pq[key]:'0';}
 function shv(J,key){var n=0;(J.out||[]).forEach(function(r){if(r.key===key)n+=parseInt(r.short)||0;});return n;}
 function shTx(J,key){var n=shv(J,key);return n?' <span style="color:var(--link)">('+n+' with missing pieces)</span>':'';}
-function ipv(J,key){var P=J.pj&&proj(J.pj),n=0;if(P&&P.hist)P.hist.forEach(function(e){if((e.st==='proc'||e.st==='que')&&e.lid===J.id&&e.it&&e.it[key])n+=e.it[key];});return n;}
+function ipv(J,key){var P=J.pj&&proj(J.pj),n=0;if(P&&P.hist)P.hist.forEach(function(e){if(e.id!==EDITH&&(e.st==='proc'||e.st==='que')&&e.lid===J.id&&e.it&&e.it[key])n+=e.it[key];});return n;}
 function leftN(J,key){return Math.max(0,(parseInt(ftv(J,key))||0)-(parseInt(pqv(J,key))||0)-ipv(J,key));}
 function listFrameTotal(J){return frameGroups(J).reduce(function(a,g){return a+(parseInt(ftv(J,g.key))||0);},0);}
 function updLeft(J,key){[].forEach.call(document.querySelectorAll('[data-left]'),function(e){if(e.dataset.left===key)e.textContent=leftN(J,key)+' left to print'+(ipv(J,key)?' \u00b7 '+ipv(J,key)+' in process':'');});}
@@ -928,7 +928,7 @@ function histSec(st,lim){
  var ttl=st==='que'?'Queue':'In process';if(!all.length)return '<h3 style="margin:26px 0 6px">'+ttl+'</h3><div class="empty">'+(st==='que'?'Lists you print wait here until you start them.':'Lists you start wait here until your cutter hands back the finished list.')+'</div>';
  return '<h3 style="margin:26px 0 6px">'+ttl+'<span class="cnt">'+all.length+'</span></h3><div class="jobs">'+all.slice(0,lim||all.length).map(function(x,ix){var e=x.h,ex=D.jobs.some(function(j){return j.id===e.lid;}),mt=Object.keys(e.mp||{}).length;
   return '<div class="card prow"><div style="flex:1;min-width:0"><div class="nm">'+(st==='que'?'<span class="qn">'+(ix+1)+'</span>':'')+esc(x.p.name||'Untitled job')+' \u2013 '+esc(e.lab)+'</div><div class="note" style="margin:2px 0 0">'+esc(fmtT(e.t))+' \u00b7 '+esc(e.fr)+'</div>'+(e.redo?'<div class="note" style="margin:2px 0 0">Missing pieces list</div>':'')+(mt?'<div class="ms" style="font-size:12px;margin-top:2px">'+mt+' piece'+(mt===1?'':'s')+' marked missing</div>':'')+'</div>'+
-  '<details class="opt"><summary>Options <span aria-hidden="true">\u25BE</span></summary><div class="om">'+(ex?'<button class="btn" data-act="openHist" data-lid="'+e.lid+'" data-hid="'+e.id+'">Open</button>':'')+(st==='que'?'<button class="btn" data-act="startHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Move to in process</button>':'<button class="btn" data-act="doneHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Complete</button><button class="btn" data-act="queHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Move back to queue</button><button class="btn" data-act="missOpen" data-lid="'+e.lid+'" data-hid="'+e.id+'">Missing pieces</button>')+'<div class="mv"><button class="btn" aria-label="Move up" data-act="moveHist" data-dir="-1" data-hid="'+e.id+'"'+(ix===0?' disabled':'')+'>\u25B2 Up</button><button class="btn" aria-label="Move down" data-act="moveHist" data-dir="1" data-hid="'+e.id+'"'+(ix===all.length-1?' disabled':'')+'>\u25BC Down</button></div><button class="btn danger" data-act="delHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Delete</button></div></details></div>';}).join('')+'</div>'+moreBtn(st,all.length,lim);}
+  '<details class="opt"><summary>Options <span aria-hidden="true">\u25BE</span></summary><div class="om">'+(ex?'<button class="btn" data-act="openHist" data-lid="'+e.lid+'" data-hid="'+e.id+'">Open</button>':'')+(st==='que'&&ex&&!e.redo?'<button class="btn" data-act="editHist" data-lid="'+e.lid+'" data-hid="'+e.id+'">Edit</button>':'')+(st==='que'?'<button class="btn" data-act="startHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Move to in process</button>':'<button class="btn" data-act="doneHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Complete</button><button class="btn" data-act="queHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Move back to queue</button><button class="btn" data-act="missOpen" data-lid="'+e.lid+'" data-hid="'+e.id+'">Missing pieces</button>')+'<div class="mv"><button class="btn" aria-label="Move up" data-act="moveHist" data-dir="-1" data-hid="'+e.id+'"'+(ix===0?' disabled':'')+'>\u25B2 Up</button><button class="btn" aria-label="Move down" data-act="moveHist" data-dir="1" data-hid="'+e.id+'"'+(ix===all.length-1?' disabled':'')+'>\u25BC Down</button></div><button class="btn danger" data-act="delHist" data-pid="'+x.p.id+'" data-hid="'+e.id+'">Delete</button></div></details></div>';}).join('')+'</div>'+moreBtn(st,all.length,lim);}
 function moreBtn(k,n,lim){return lim&&n>lim?'<div class="more"><button type="button" class="sm" data-act="showSec" data-s="'+k+'">Show all '+n+'</button></div>':'';}
 function procHTML(lim){return histSec('proc',lim);}
 function queHTML(lim){return histSec('que',lim);}
@@ -989,7 +989,7 @@ function jobProg(pj){var o=projStats(pj),c=0,t=0,ip=0,m=0;['v','h','pp','cov'].f
  if(!t)return '<div class="pg" aria-hidden="true"></div>';
  var g=Math.min(100,c/t*100),y=Math.min(100-g,ip/t*100),mm=Math.min(100-g-y,m/t*100),r=Math.max(0,100-g-y-mm);
  return '<div class="pg" aria-hidden="true">'+(g>0?'<i class="pg-g" style="width:'+g.toFixed(2)+'%"></i>':'')+(y>0?'<i class="pg-y" style="width:'+y.toFixed(2)+'%"></i>':'')+(mm>0?'<i class="pg-m" style="width:'+mm.toFixed(2)+'%"></i>':'')+(r>0.001?'<i class="pg-r" style="width:'+r.toFixed(2)+'%"></i>':'')+'</div>';}
-var ARCHV=false,SECV=null;
+var ARCHV=false,SECV=null,EDITH=null,EDITLID=null,EDITFQ=null;
 var SECT={proc:'In process',que:'Queue',miss:'Waiting on material',done:'Completed lists'};
 function secPageHTML(){var k=SECV,h=k==='proc'?procHTML():k==='que'?queHTML():k==='miss'?(missHTML()||'<h3 style="margin:26px 0 6px">Waiting on material</h3><div class="empty">Nothing is waiting on material. Pieces you mark missing show up here.</div>'):printedHTML();return '<div class="stations one"><div id="t-'+(k==='done'?'done':k)+'">'+h+'</div></div>';}
 function archPageHTML(){
@@ -1275,7 +1275,7 @@ function outHTML(J){var h='';
 function cutPageHTML(J){
  return '<div class="noprint pg"><div class="stk"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
  '<h1 class="title" style="margin-bottom:10px">'+esc(jt(J))+'</h1></div>'+
- outHTML(J)+'<div class="wcols"><div class="col"><section class="card">'+settingsHTML(J)+'</section></div><div class="col"><section class="card" id="fqSec">'+fqPanelHTML(J)+'</section></div></div></div>'+
+ (EDITH&&EDITLID===J.id?'<section class="card noprint" style="border-color:var(--amber)"><b>Editing a list in the queue</b><p class="note" style="margin:4px 0 8px">Change the quantities or add frames, then tap Update list in queue. The list keeps its place in the queue, and nothing already completed or in process on other lists is touched.</p><button class="btn danger" data-act="editCancel">Cancel editing</button></section>':'')+outHTML(J)+'<div class="wcols"><div class="col"><section class="card">'+settingsHTML(J)+'</section></div><div class="col"><section class="card" id="fqSec">'+fqPanelHTML(J)+'</section></div></div></div>'+
  '<div id="cutWrap" style="display:block"><h2 id="rtitle"></h2><div class="row noprint" style="margin-bottom:8px"><button class="btn" id="pbtn" data-act="print">Print cut list</button></div><div id="results"></div>'+
  '<p class="note noprint">Kerf comes off every cut; trim comes off each tube end.</p></div>'+
  '<div class="noprint"><section class="card" id="dropSec"><h3>Drops</h3><p class="note" style="margin:2px 0 8px">Leftover pieces for the whole job. Verticals are planned first; Horizontals and Door parts use what Verticals leave when the part number (or the description, if there is no part number) and color match. Drops used in a list you print are marked used automatically.</p><div id="dropList"></div>'+dropAddHTML(J)+'</section></div>';
@@ -1325,7 +1325,7 @@ function results(){
   });
   html+='</section>';});
  document.getElementById('results').innerHTML=html||'<div class="empty">Add profiles, then a size with pieces per frame and a frame total, then tap Make cut list.</div>';
- var pb=document.getElementById('pbtn');if(pb)pb.textContent='Print cut list';
+ var pb=document.getElementById('pbtn');if(pb)pb.textContent=EDITH?'Update list in queue':'Print cut list';
  lastPlans=plans;
  buildSheet(J,plans);
  refreshDrops();
@@ -1491,6 +1491,9 @@ function snapPut(id,html){try{var all=snapAll(),live={};all[id]={t:Date.now(),h:
 function recordPrint(J){var P=J.pj&&proj(J.pj);if(!P)return;
  var fr=relFrames(J,1).map(function(x){return x.name+' \u2013 '+x.q;}).join(' \u00b7 ');
  P.hist=P.hist||[];var now=Date.now(),last=P.hist[0];
+ if(EDITH){var ee=P.hist.filter(function(x){return x.id===EDITH;})[0];
+  if(ee&&ee.st==='que'&&ee.lid===J.id){var it2={};frameGroups(J).forEach(function(g){var q=parseInt(fqv(J,g.key,1))||0;if(q>0)it2[g.key]=q;});ee.fr=fr;ee.it=it2;ee.pcs=pcsOf(J,it2);ee.tb=tubesOf(J);ee.t=now;return ee.id;}
+  EDITH=null;}
  if(last&&(last.st==='proc'||last.st==='que')&&last.lid===J.id&&last.fr===fr&&now-last.t<15*60000)last.t=now;
  else{var it={};frameGroups(J).forEach(function(g){var q=parseInt(fqv(J,g.key,1))||0;if(q>0)it[g.key]=q;});
   P.hist.unshift({id:uid(),lid:J.id,t:now,lab:plabel(J),fr:fr,it:it,st:'que',ord:Date.now(),pcs:pcsOf(J,it),tb:tubesOf(J),redo:J.redo||null,only:J.only?JSON.parse(JSON.stringify(J.only)):null});}
@@ -1871,7 +1874,7 @@ function savePDF(){
  }).catch(function(){say('Could not start the download.');});
 }
 function draw(){
- var J=cur(),app=document.getElementById('app'),tb=document.getElementById('tabbar');if(tb)tb.innerHTML=tabBarHTML();
+ var J=cur(),app=document.getElementById('app'),tb=document.getElementById('tabbar');if(EDITH&&(!J||J.id!==EDITLID))EDITH=null;if(tb)tb.innerHTML=tabBarHTML();
  if(!J){D.cur=null;var Pp=D.pj&&proj(D.pj);app.innerHTML=Pp?pageHTML():ARCHV?archPageHTML():SECV?secPageHTML():homeHTML();document.getElementById('sheet').innerHTML='';fracScan();}else{app.innerHTML=cutPage()?cutPageHTML(J):jobHTML(J);results();fracScan();}
  save();
 }
@@ -1997,6 +2000,7 @@ document.addEventListener('click',function(e){
  else if(a==='doneHist'){var PD=proj(d.pid),hd2=PD&&PD.hist&&PD.hist.filter(function(x){return x.id===d.hid;})[0];if(hd2&&hd2.st==='proc'){finishHist(PD,hd2);delete MO[hd2.id];save();draw();}}
  else if(a==='undoHist'){if(!b.dataset.armed){slideArm(b,'Slide to move back to in process');}
   else{var PU=proj(d.pid),hu=PU&&PU.hist&&PU.hist.filter(function(x){return x.id===d.hid;})[0];if(hu&&hu.st!=='proc'&&hu.st!=='que'){reverseHist(hu);if(hu.rmRec){var JU=D.jobs.filter(function(x){return x.id===hu.lid;})[0];if(JU){JU.out=JU.out||[];JU.out.push(hu.rmRec);}}hu.st='proc';hu.ord=Date.now();delete hu.cnt;delete hu.outIds;delete hu.rmRec;delete hu.dt;save();draw();}}}
+ else if(a==='editCancel'){if(J&&EDITFQ)J.fq=EDITFQ;EDITH=null;EDITFQ=null;tabGo('t-que');}
  else if(a==='clrOnly'){if(J){J.only=null;J.redo=null;J.fq={};save();draw();}}
  else if(a==='missOrd'){var OJ=D.jobs.filter(function(x){return x.id===d.lid;})[0],OR=OJ&&(OJ.out||[]).filter(function(x){return x.id===d.oid;})[0];if(OR){if(OR.ordered)delete OR.ordered;else OR.ordered=Date.now();save();draw();}}
  else if(a==='mkOut'||a==='missPrint'){var MJ=D.jobs.filter(function(x){return x.id===d.lid;})[0],RC=MJ&&(MJ.out||[]).filter(function(x){return x.id===d.oid;})[0];
@@ -2007,6 +2011,9 @@ document.addEventListener('click',function(e){
  else if(a==='mbox'){var tbx=b.closest('.tb'),ii=tbx?[].slice.call(tbx.querySelectorAll('i[data-m]')):[],all=ii.every(function(x){return MARKS&&MARKS[x.getAttribute('data-m')];});if(MARKS){ii.forEach(function(x){var id=x.getAttribute('data-m');if(all)delete MARKS[id];else MARKS[id]=1;});applyMarks();save();}}
  else if(a==='missOpen'){d.mm=1;actOpenHist(d);}
  else if(a==='openHist'){actOpenHist(d);}
+ else if(a==='editHist'){var EJ=D.jobs.filter(function(x){return x.id===d.lid;})[0],EPj=EJ&&proj(EJ.pj),EE=EPj&&EPj.hist&&EPj.hist.filter(function(x){return x.id===d.hid;})[0];
+  if(EJ&&EE&&EE.st==='que'){EDITFQ=JSON.parse(JSON.stringify(EJ.fq||{}));EDITH=EE.id;EDITLID=EJ.id;var q0=EE.it||{};EJ.fq={};Object.keys(q0).forEach(function(k){EJ.fq[k]={1:String(q0[k])};});EJ.only=null;EJ.redo=null;
+   D.pj=EJ.pj;D.path=pathOf(EJ);D.cur=EJ.id;D.view='all';MK=true;RPB=false;REPRINT=false;draw();window.scrollTo(0,0);}}
  else if(a==='open'){RPB=false;D.pj=d.id;D.path=[];D.cur=null;D.view='all';draw();window.scrollTo(0,0);}
  else if(a==='home'){ARCHV=false;SECV=null;RPB=false;D.cur=null;D.pj=null;D.path=[];draw();window.scrollTo(0,0);}
  else if(a==='up'){RPB=false;MK=false;if(D.cur){D.cur=null;D.path=D.path.slice(0,-1);}else if(D.path.length)D.path=D.path.slice(0,-1);else D.pj=null;if(D.path.length&&D.path.length<3)D.path=[];draw();window.scrollTo(0,0);}
@@ -2019,8 +2026,8 @@ document.addEventListener('click',function(e){
   else{var pid2=D.pj;D.jobs.filter(function(x){return x.id===pid2||x.pj===pid2;}).forEach(function(x){D.dels[x.id]=Date.now();delete lastStr[x.id];});D.jobs=D.jobs.filter(function(x){return x.id!==pid2&&x.pj!==pid2;});D.pj=null;D.path=[];D.cur=null;draw();window.scrollTo(0,0);}}
  else if(a==='print'){var sh=document.getElementById('sheet');if(!sh.innerHTML)sh.innerHTML='<p>Nothing to print yet. Add sizes and frame totals first.</p>';
   var pdfb=document.getElementById('pdfbtn');if(pdfb)pdfb.style.display='';
-  var pm=document.getElementById('pvmsg'),chg=(J&&lastPlans)?markPrinted(J,lastPlans):[];
-  if(pm)pm.textContent=chg.length?'The cut list changed since it was last printed. To print, use your browser\'s Print option.':'To print, use your browser\'s Print option.';
+  var wasEd=!!EDITH,pm=document.getElementById('pvmsg'),chg=(J&&lastPlans)?markPrinted(J,lastPlans):[];
+  if(pm)pm.textContent=wasEd?'The list in your queue was updated. To print, use your browser\'s Print option.':chg.length?'The cut list changed since it was last printed. To print, use your browser\'s Print option.':'To print, use your browser\'s Print option.';
   document.body.classList.add('pv');window.scrollTo(0,0);}
  else if(a==='dropPrint'||a==='dropCutPrint'){if(J&&lastPlans){document.getElementById('sheet').innerHTML=dropSheetHTML(J,lastPlans,a==='dropPrint'?'list':'cuts');
   var pdfb2=document.getElementById('pdfbtn');if(pdfb2)pdfb2.style.display='none';var pm2=document.getElementById('pvmsg');if(pm2)pm2.textContent='To print, use your browser\'s Print option.';
@@ -2034,7 +2041,7 @@ document.addEventListener('click',function(e){
  else if(a==='mode'){setMode(d.v);draw();}
  else if(a==='syncOff'){D.sync.url='';syncStatus='';save();draw();}
  else if(a==='gsCopy'){var ta=document.getElementById('gsCode');ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}setSyncMsg(ok?'Script copied.':'Tap the script box, select all, and copy.');}
- else if(a==='pvback'){RPD=null;var wasRP=REPRINT;REPRINT=false;RPB=false;MARKS=null;document.body.classList.remove('mm');document.body.classList.remove('pv');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(wasRP){MK=false;D.cur=null;D.pj=null;D.path=[];D.view='all';draw();}else if(cur())results();window.scrollTo(0,0);}
+ else if(a==='pvback'){RPD=null;var hadEd=!!EDITH;EDITH=null;EDITFQ=null;var wasRP=REPRINT;REPRINT=false;RPB=false;MARKS=null;document.body.classList.remove('mm');document.body.classList.remove('pv');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(wasRP){MK=false;D.cur=null;D.pj=null;D.path=[];D.view='all';draw();}else if(cur()){if(hadEd)draw();else results();}window.scrollTo(0,0);}
  else if(a==='pdf'){savePDF();}
  else if(a==='addFrame'){var o2=secOf();if(o2){frameList(o2.v,o2.h);var ne={id:'f'+uid(),name:'',q:'1'};o2.v.fn.push(ne);FOPEN={};FOPEN[ne.id]=true;draw();var ni=document.querySelector('[data-frn="'+ne.id+'"]');if(ni)ni.focus();}}
  else if(a==='togFrame'){if(FOPEN[d.fid])delete FOPEN[d.fid];else FOPEN[d.fid]=true;draw();}
