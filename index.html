@@ -1936,6 +1936,16 @@ function fracApply(el){
  box.appendChild(bt);box.appendChild(document.createTextNode('. Tap it to use it.'));
 }
 function fracScan(){[].forEach.call(document.querySelectorAll('#app '+FRAC_SEL.split(',').join(',#app ')),fracApply);}
+/* hover a clipped label to scroll it, so long profile names can be read */
+(function(){var tm=null,cur=null;
+ function stop(){if(tm){clearInterval(tm);tm=null;}if(cur){cur.scrollLeft=0;cur=null;}}
+ document.addEventListener('mouseover',function(e){var l=e.target&&e.target.closest?e.target.closest('label'):null;if(l===cur)return;stop();
+  if(!l||l.scrollWidth<=l.clientWidth+1)return;
+  if(!l.title)l.title=l.textContent;cur=l;var dir=1,hold=0;
+  tm=setInterval(function(){if(!cur)return;if(hold>0){hold--;return;}var max=cur.scrollWidth-cur.clientWidth;cur.scrollLeft+=dir*2;
+   if(dir>0&&cur.scrollLeft>=max){dir=-1;hold=35;}else if(dir<0&&cur.scrollLeft<=0){dir=1;hold=35;}},30);},true);
+ document.addEventListener('mouseout',function(e){if(cur&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('label')===cur))stop();},true);
+})();
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.matches&&t.matches(FRAC_SEL))fracApply(t);});
 /* ---------- events ---------- */
 /* keep the focused box on screen (clear of the header, tab bar and phone keyboard) as Tab/Enter move through boxes */
