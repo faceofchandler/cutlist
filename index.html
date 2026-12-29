@@ -848,7 +848,7 @@ function projPlans(J){
  var byRef={};
  lists.forEach(function(L){L.profiles.forEach(function(p){out[L.id][p.id].drops.forEach(function(d){byRef[L.id+'|'+p.id+'|'+d.ref]=d;});});});
  lists.forEach(function(L){L.profiles.forEach(function(p){out[L.id][p.id].drops.forEach(function(d){
-  if(d.from==='ext'&&d.usedRel!==null&&d.usedRel!==undefined&&d.origin){var o=byRef[d.origin.lid+'|'+d.origin.pid+'|'+d.origin.ref];if(o)o.usedBy=dshort(L);}});});});
+  if(d.from==='ext'&&d.usedRel!==null&&d.usedRel!==undefined&&d.origin){var o=byRef[d.origin.lid+'|'+d.origin.pid+'|'+d.origin.ref];if(o){o.usedBy=dshort(L);var pg=L.printed&&L.printed[d.usedRel];o.usedByPrinted=!!pg&&pg===relSig(L.profiles.map(function(pp){return out[L.id][pp.id];}),d.usedRel);}}});});});
  lists.forEach(function(L){L.profiles.forEach(function(p){out[L.id][p.id].rels.forEach(function(r){r.bins.forEach(function(b){
   if(b.leftRef){var d=byRef[L.id+'|'+p.id+'|'+b.leftRef];if(d&&d.usedBy)b.saveFor=d.usedBy;}});});});});
  PC={pj:J.pj,out:out};return out;
@@ -862,7 +862,7 @@ function planWith(J,pid,classic,extra,lim){
  function cnt(r,k){return parseInt(fqv(J,fkey(r),k))||0;}
  function per(r){return parseInt(r.q&&r.q[pid])||0;}
  for(n=1;n<=N;n++){(function(k){if(J.rows.some(function(r){return parse(r.len)>0&&per(r)>0&&cnt(r,k)>0;}))list.push(k);})(n);}
- var dl=[],out=[],totalNew=0,used=0,pools={},cdisp={},byColor={};
+ var dl=[],out=[],totalNew=0,used=0,pools={},cdisp={},byColor={},barsOn={};
  function ck(c){return String(c||'').trim().toLowerCase();}
  function cd(c,raw){var k=ck(c);if(k&&!cdisp[k])cdisp[k]=String(raw||c).trim();return k;}
  (J.drops||[]).forEach(function(d){if(d.pid===pid&&num(d.len)>0){var c=cd(d.color);dl.push({ref:'m'+d.id,pid:pid,len:num(d.len),from:'manual',usedRel:null,mid:d.id,off:d.use===false,src:slab(J),color:c,cname:cdisp[c]||''});if(d.use!==false)(pools[c]=pools[c]||[]).push({len:num(d.len),ref:'m'+d.id});}});
@@ -893,7 +893,7 @@ function planWith(J,pid,classic,extra,lim){
    var shown=res.bins.filter(function(b){return b.cuts.length;});
    shown.forEach(function(b){if(b.ig)b.cuts.forEach(function(cu){igAll.push(cu);});});
    shown.forEach(function(b){b.cuts.forEach(function(cu){used+=cu.len;});b.color=cdisp[c]||'';var dd=b.drop&&dmap[b.ref];if(dd&&dd.from==='ext')b.src=dd.src;});
-   var nt=shown.filter(function(b){return!b.drop;}).length;totalNew+=nt;ntAll+=nt;byColor[c]=(byColor[c]||0)+nt;
+   var nt=shown.filter(function(b){return!b.drop;}).length;totalNew+=nt;ntAll+=nt;byColor[c]=(byColor[c]||0)+nt;if(isFinite(barsLim)&&!RPB)barsOn[c]={left:Math.max(0,barsLim-byColor[c]),cname:cdisp[c]||''};
    shown.forEach(function(b){if(smallest===null||b.rem<smallest)smallest=b.rem;});
    var np=[];
    pool.forEach(function(p){var b=res.bins.filter(function(x){return x.ref===p.ref;})[0];
@@ -905,7 +905,7 @@ function planWith(J,pid,classic,extra,lim){
  var poolSum=0,ep=[];
  Object.keys(pools).forEach(function(c){pools[c].forEach(function(p){poolSum+=p.len;var d=dmap[p.ref]||{};ep.push({len:p.len,ref:p.ref,color:c,cname:cdisp[c]||'',src:d.src||slab(J),origin:d.origin||{lid:J.id,pid:pid,ref:p.ref}});});});
  var bought=totalNew*st;
- return{rels:out,totalNew:totalNew,waste:bought?Math.max(0,(bought-used-poolSum)/bought*100):0,st:st,big:big,kerf:kerf,drops:dl,pid:pid,barsLim:isFinite(anyLim)?anyLim:Infinity,endPool:ep,byColor:byColor};
+ return{rels:out,totalNew:totalNew,waste:bought?Math.max(0,(bought-used-poolSum)/bought*100):0,st:st,big:big,kerf:kerf,drops:dl,pid:pid,barsLim:isFinite(anyLim)?anyLim:Infinity,endPool:ep,byColor:byColor,barsOn:barsOn};
 }
 
 /* ---------- views ---------- */
@@ -1533,17 +1533,21 @@ function dropStatus(J,plans,d){
 }
 function allDrops(J,plans){
  var out=[];
- plans.forEach(function(pl,i){pl.drops.forEach(function(d){out.push({d:d,pi:i,pname:pname(J.profiles[i],i)});});});
+ plans.forEach(function(pl,i){pl.drops.forEach(function(d){
+   if(d.usedBy&&d.usedByPrinted)return;
+   if(d.usedRel!==null&&d.usedRel!==undefined&&J.printed[d.usedRel]&&J.printed[d.usedRel]===relSig(plans,d.usedRel))return;
+   out.push({d:d,pi:i,pname:pname(J.profiles[i],i)});});
+  Object.keys(pl.barsOn||{}).forEach(function(c){var b=pl.barsOn[c];if(b.left>0)out.push({d:{len:pl.st,bars:b.left,from:'bars',usedRel:null,cname:b.cname},pi:i,pname:pname(J.profiles[i],i)});});});
  out.sort(function(a,b){return a.pi-b.pi||b.d.len-a.d.len;});
  return out;
 }
 function dropListHTML(J,plans){
  var rows=allDrops(J,plans);
  if(!rows.length)return '<div class="empty">No drops yet. Leftovers over '+fmt(num(J.minDrop,12))+' show up here once a list is planned. You can also add a drop by hand below.</div>';
- var avail=rows.filter(function(x){return x.d.usedRel===null&&!x.d.off;}).length;
+ var avail=rows.filter(function(x){return x.d.usedRel===null&&!x.d.off&&!x.d.bars;}).length;
  return '<p class="note" style="margin:0 0 6px">'+avail+' available now.</p><table class="dtab"><tr><th>Profile</th><th>Length</th><th>From</th><th>Status</th><th></th></tr>'+rows.map(function(x){
   var d=x.d,man=d.from==='manual';
-  return '<tr><td>'+esc(x.pname)+(d.cname?' \u2013 '+esc(d.cname):'')+'</td><td><b>'+fmt(d.len)+'</b></td><td>'+(man?'Added by hand':(d.from==='ext'?'From '+esc(d.src):'Left over'))+'</td><td>'+esc(dropStatus(J,plans,d))+'</td><td style="white-space:nowrap">'+(man?'<label style="display:inline-flex;align-items:center;gap:4px;margin:0"><input type="checkbox" style="width:20px;height:20px;min-height:0" data-duse="'+d.mid+'"'+(d.off?'':' checked')+'> use</label> <button class="x" data-act="dropDel" data-id="'+d.mid+'" aria-label="Delete drop">\u2715</button>':'')+'</td></tr>';}).join('')+'</table>';
+  return '<tr><td>'+esc(x.pname)+(d.cname?' \u2013 '+esc(d.cname):'')+'</td><td><b>'+(d.bars?d.bars+(d.bars===1?' bar':' bars')+' at '+fmt(d.len):fmt(d.len))+'</b></td><td>'+(d.bars?'Bars on hand':man?'Added by hand':(d.from==='ext'?'From '+esc(d.src):'Left over'))+'</td><td>'+esc(dropStatus(J,plans,d))+'</td><td style="white-space:nowrap">'+(man?'<label style="display:inline-flex;align-items:center;gap:4px;margin:0"><input type="checkbox" style="width:20px;height:20px;min-height:0" data-duse="'+d.mid+'"'+(d.off?'':' checked')+'> use</label> <button class="x" data-act="dropDel" data-id="'+d.mid+'" aria-label="Delete drop">\u2715</button>':'')+'</td></tr>';}).join('')+'</table>';
 }
 function dropAddHTML(J){
  return '<div class="sl" style="margin-top:12px">Add a drop by hand</div><div class="row"><select id="dpPid" aria-label="Profile">'+J.profiles.map(function(p,i){return '<option value="'+p.id+'">'+esc(pname(p,i))+'</option>';}).join('')+'</select><input id="dpLen" inputmode="decimal" placeholder="Length, e.g. 70" aria-label="Drop length in inches" style="width:130px;flex:none"><input id="dpClr" placeholder="Color (optional)" aria-label="Drop color" style="width:140px;flex:none"><button class="sm" data-act="dropAdd">Add</button></div>'+
@@ -1558,7 +1562,7 @@ function dropSheetHTML(J,plans,mode){
   if(!rows.length)return html+'<p>No drops.</p></section>';
   J.profiles.forEach(function(p,i){var mine=rows.filter(function(x){return x.pi===i;});if(!mine.length)return;
    html+='<h4>'+esc(pname(p,i))+'</h4><table><tr><th style="width:28px"></th><th>Length</th><th>From</th><th>Status</th></tr>'+mine.map(function(x){var d=x.d;
-    return '<tr><td><i style="display:inline-block;width:12px;height:12px;border:1.5px solid #000"></i></td><td><b>'+fmt(d.len)+'</b>'+(d.cname?' ('+esc(d.cname)+')':'')+'</td><td>'+(d.from==='manual'?'Added by hand':(d.from==='ext'?'From '+esc(d.src):'Left over'))+'</td><td>'+esc(dropStatus(J,plans,d))+'</td></tr>';}).join('')+'</table>';});
+    return '<tr><td><i style="display:inline-block;width:12px;height:12px;border:1.5px solid #000"></i></td><td><b>'+(d.bars?d.bars+(d.bars===1?' bar':' bars')+' at '+fmt(d.len):fmt(d.len))+'</b>'+(d.cname?' ('+esc(d.cname)+')':'')+'</td><td>'+(d.bars?'Bars on hand':d.from==='manual'?'Added by hand':(d.from==='ext'?'From '+esc(d.src):'Left over'))+'</td><td>'+esc(dropStatus(J,plans,d))+'</td></tr>';}).join('')+'</table>';});
   return html+'</section>';
  }
  var html='',any=false;
