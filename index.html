@@ -335,6 +335,13 @@ main{padding-bottom:60px}
 #t-done .cnt{margin-left:10px}
 }
 @media screen and (max-width:899px){.hero{grid-template-columns:1fr;grid-template-areas:"top" "tiles" "dl"}.hero .dl{min-height:44px}.tile{min-width:0;padding:8px}.tile b{font-size:24px}}
+
+/* look pass */
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.sec:hover{background:var(--card2);filter:none}
+.card.quiet{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding-left:0;padding-right:0}
+.card.quiet>h3,.card.quiet>.pr>h3{color:var(--mute);font-size:15px;font-weight:600}
+.note.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -1051,7 +1058,7 @@ function homeHTML(){
  return '<header class="hero noprint"><div class="top"><h1>'+ico+'Frame Boss 5000</h1><div class="sy"><i'+(D.sync.url?'':' class="off"')+'></i>'+(D.sync.url?'Sync on':'Sync off')+modeBtn()+'</div></div>'+
  '<div class="tiles"><button type="button" class="tile" onclick="tabGo(\'t-proc\')"><b>'+np+'</b><span>In process</span></button><button type="button" class="tile" onclick="tabGo(\'t-que\')"><b>'+nq+'</b><span>In queue</span></button>'+
  '<button type="button" class="tile'+(nm?' bad':'')+'" onclick="tabGo(\'t-miss\')"><b>'+nm+'</b><span>Missing</span></button>'+
- '<button type="button" class="tile" onclick="jumpTo(\'t-jobs\')"><b>'+ps.length+'</b><span>Job'+(ps.length===1?'':'s')+'</span></button></div><a class="dl" href="deliveries.html">Deliveries <span aria-hidden="true">\u203A</span></a></header>'+
+ '</div><a class="dl" href="deliveries.html">Deliveries <span aria-hidden="true">\u203A</span></a></header>'+
  '<div class="stations"><div id="t-proc">'+procHTML(3)+'</div><div id="t-que">'+queHTML(3)+'</div><div id="t-miss">'+missHTML(3)+'</div></div>'+
  '<h3 id="t-jobs" style="margin:26px 0 6px">Jobs</h3><div class="jobs">'+(ps.map(function(j){var ft=projFrameTotal(j.id),sl=statsLine(j.id);
   return '<div class="card"><div class="grow2"><div class="nm">'+esc(j.name||'Untitled job')+'</div><div class="note" style="margin:0">'+ft+' frame'+(ft===1?'':'s')+'</div>'+jobProg(j.id)+(sl?'<div class="note" style="margin:2px 0 0">'+esc(sl)+'</div>':'')+'</div>'+
@@ -1115,7 +1122,7 @@ function settingsHTML(J){
  return '<h3>Setup</h3><div class="grid" style="margin-top:8px"><div><label>Keep drops longer than (in)</label><input data-s="minDrop" value="'+esc(J.minDrop)+'"></div></div>'+
  '<label style="margin-top:10px">Saw</label><div class="seg"><button data-act="saw" data-v="single" class="'+(J.saw==='single'?'on':'')+'">Single saw</button><button data-act="saw" data-v="double" class="'+(J.saw==='double'?'on':'')+'">Double saw</button></div>'+
  '<label style="margin-top:10px">Optimization</label><div class="seg"><button data-act="opt" data-v="precise" class="'+(J.opt!=='big'?'on':'')+'">Precise</button><button data-act="opt" data-v="big" class="'+(J.opt==='big'?'on':'')+'">Big to small</button></div>'+
- '<p class="note" style="margin:0 0 8px">Precise packs for the fewest tubes. Big to small cuts one size at a time, biggest first.</p>'+
+ '<p class="note one" style="margin:0 0 8px">Precise packs for the fewest tubes. Big to small cuts one size at a time, biggest first.</p>'+
  
  '<div class="grid" style="margin-bottom:8px"><div><label>Minimum leftover (in)</label><input data-s="minLeft" inputmode="decimal" value="'+esc(J.minLeft)+'"></div></div>'+
  '<div class="grid g3"><div><label>Single kerf</label><input data-s="kS" value="'+esc(J.kS)+'"></div><div><label>Double kerf</label><input data-s="kD" value="'+esc(J.kD)+'"></div>'+
@@ -1134,9 +1141,9 @@ function profColors(J,p){var o=[],seen={};function add(c){c=String(c||'').trim()
  (p.colors||[]).forEach(add);var cs=colSet(J,p);Object.keys(cs).forEach(function(k){add(cs[k]);});return o;}
 function pcolHTML(p){var L=p.colors||[];
  return (L.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+L.map(function(c,i){return '<span style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px">'+esc(c)+'<button class="x" tabindex="-1" data-act="delPC" data-id="'+p.id+'" data-ci="'+i+'" aria-label="Remove color '+esc(c)+'">\u2715</button></span>';}).join('')+'</div>':'')+
-  '<div class="row" style="margin-top:6px"><input class="grow" enterkeyhint="done" data-newpc="'+p.id+'" placeholder="Add a color for this profile (optional)" aria-label="Add color"><button class="btn" data-act="addPC" data-id="'+p.id+'" style="flex:none">Add color</button></div>';}
+  '<div class="row" style="margin-top:6px"><input class="grow" enterkeyhint="done" data-newpc="'+p.id+'" placeholder="Add a color for this profile (optional)" aria-label="Add color"><button class="btn sec" data-act="addPC" data-id="'+p.id+'" style="flex:none">Add color</button></div>';}
 function profilesHTML(J,ttl){
- return '<h3>'+(ttl||'Profiles')+'</h3><p class="note" style="margin:2px 0 8px">The tube types'+(ttl?' for these '+ttl.toLowerCase().replace(' profiles','')+'s':' in this job')+', each with a part number and/or a description (one is enough) and its own bar length (usually 288). Drops match on part number first; a description only matches when there is no part number.</p>'+
+ return '<h3>'+(ttl||'Profiles')+'</h3><p class="note one" style="margin:2px 0 8px">The tube types'+(ttl?' for these '+ttl.toLowerCase().replace(' profiles','')+'s':' in this job')+', each with a part number and/or a description (one is enough) and its own bar length (usually 288). Drops match on part number first; a description only matches when there is no part number.</p>'+
  J.profiles.map(function(p,i){return '<div class="pr" style="margin-bottom:8px;padding-bottom:8px"><div class="row" style="margin-bottom:6px"><input style="width:120px;flex:none" enterkeyhint="next" data-pnum="'+p.id+'" placeholder="Part number" aria-label="Part number" value="'+esc(p.pn||'')+'"><input class="grow" enterkeyhint="next" data-pn="'+p.id+'" placeholder="Description" aria-label="Description" value="'+esc(p.name)+'"><button class="x" tabindex="-1" data-act="delProf" data-id="'+p.id+'" aria-label="Delete profile">✕</button></div>'+
   '<div class="row"><input style="width:120px;flex:none" inputmode="decimal" enterkeyhint="next" data-ps="'+p.id+'" placeholder="Bar length" aria-label="Bar length in inches" value="'+esc(p.stock||'')+'"></div>'+pcolHTML(p)+barsRows(J,p)+'</div>';}).join('')+
  '<div class="note" data-pdw="'+J.id+'" style="color:var(--bad);margin:0 0 6px">'+esc(dupPN(J))+'</div>'+
@@ -1237,7 +1244,7 @@ function fqHTML(J){
 }
 function cutHTML(J){
  var gs=frameGroups(J);
- return '<h3>Cut list</h3><p class="note" style="margin:2px 0 8px">How many of each frame to cut now. It starts at the total; change it to cut only some.</p>'+
+ return '<h3>Cut list</h3><p class="note one" style="margin:2px 0 8px">How many of each frame to cut now. It starts at the total; change it to cut only some.</p>'+
  (gs.length?gs.map(function(g){
   var L=parse(g.len),lab=g.unnamed?'No frame name'+(L>0?' \u00b7 '+fmt(L):''):esc(g.name);
   return '<div class="pr"><div class="r1"><b style="flex:1;font:700 17px \'Barlow Semi Condensed\',Barlow,sans-serif">'+lab+'</b><span class="note" style="margin:0">of '+esc(ftv(J,g.key)||0)+(clrv(J,g.key)?' \u00b7 '+esc(clrv(J,g.key)):'')+'</span></div><div class="qs"><div><label>Cut now</label><input inputmode="numeric" enterkeyhint="next" data-fq="'+esc(g.key)+'" data-rc="1" placeholder="0" aria-label="'+esc(g.unnamed?'No frame name':g.name)+' frames to cut now" value="'+esc(fqv(J,g.key,1))+'"></div></div></div>';}).join(''):'<div class="empty">No frames yet.</div>');
@@ -1284,16 +1291,16 @@ function sectionHTML(){
  var lv=loose(V),lh=loose(H);
  return '<div class="noprint pg"><div class="stk"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
  '<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1></div><p class="sub">'+esc(SYS[sys]+' – '+SEC[sec])+'</p>'+
- '<div class="wcols"><div class="col"><section class="card"><h3>Cut lists</h3><p class="note" style="margin:2px 0 8px">Pick how many of each frame to cut. Verticals and horizontals are separate lists and share drops.</p>'+
+ '<div class="wcols"><div class="col"><section class="card"><h3>Cut lists</h3><p class="note one" style="margin:2px 0 8px">Pick how many of each frame to cut. Verticals and horizontals are separate lists and share drops.</p>'+
  '<div class="row" style="gap:8px"><button class="btn grow" data-act="nav" data-k="cutv">Make vertical cut list</button><button class="btn grow" data-act="nav" data-k="cuth">Make horizontal cut list</button></div>'+
- (function(){var all=projMiss(P.id),n=all.length,nu=all.filter(function(x){return !x.r.ordered;}).length;return '<div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-act="mkMiss"'+(n?'':' disabled')+'>Make missing pieces list</button><button class="btn grow" data-act="ordMiss"'+(nu?'':' disabled')+'>Order missing material</button></div>'+(n?'<p class="note" style="margin:6px 0 0">'+n+' missing pieces list'+(n===1?'':'s')+' waiting on this job'+(nu?', '+nu+' not ordered yet.':', all ordered.')+'</p>':'');})()+'</section>'+
- '<section class="card" id="fsum">'+sumHTML(fl,V,H)+'</section>'+
- '<section class="card" data-jid="'+V.id+'">'+profilesHTML(V,'Vertical profiles')+'</section>'+
- '<section class="card" data-jid="'+H.id+'">'+profilesHTML(H,'Horizontal profiles')+'</section></div><div class="col">'+
+ (function(){var all=projMiss(P.id),n=all.length,nu=all.filter(function(x){return !x.r.ordered;}).length;return '<div class="row" style="gap:8px;margin-top:8px"><button class="btn sec grow" data-act="mkMiss"'+(n?'':' disabled')+'>Make missing pieces list</button><button class="btn sec grow" data-act="ordMiss"'+(nu?'':' disabled')+'>Order missing material</button></div>'+(n?'<p class="note" style="margin:6px 0 0">'+n+' waiting list'+(n===1?'':'s')+' with missing pieces'+(nu?', '+nu+' not ordered yet.':', all ordered.')+'</p>':'');})()+'</section>'+
+ '<section class="card quiet" id="fsum">'+sumHTML(fl,V,H)+'</section>'+
+ '<section class="card quiet" data-jid="'+V.id+'">'+profilesHTML(V,'Vertical profiles')+'</section>'+
+ '<section class="card quiet" data-jid="'+H.id+'">'+profilesHTML(H,'Horizontal profiles')+'</section></div><div class="col">'+
  '<section class="card"><h3>Frames</h3><p class="note" style="margin:2px 0 8px">Add a frame, give it a name and a quantity, then add its verticals and horizontals. Lengths are in inches. Frame names are not case sensitive.</p>'+
  fl.map(function(e){return frameShut(e)?frameHead(V,H,e):frameBlock(V,H,e);}).join('')+
  (fl.length?'':'<div class="empty">No frames yet.</div>')+
- '<button class="btn" data-act="addFrame" style="width:100%;margin-top:12px">+ Add frame</button></section>'+
+ '<button class="btn sec" data-act="addFrame" style="width:100%;margin-top:12px">+ Add frame</button></section>'+
  (lv||lh?'<section class="card"><h3>Sizes with no frame name</h3><p class="note" style="margin:2px 0 8px">Give each one a frame name to move it into that frame.</p>'+(lv?'<div class="sl">Verticals</div>'+lv:'')+(lh?'<div class="sl">Horizontals</div>'+lh:'')+'</section>':'')+
  '</div></div></div>';
 }
@@ -1305,7 +1312,7 @@ function fqPanelHTML(J){
   '<button type="button" class="note lft" data-act="fillLeft" data-left="'+esc(g.key)+'" title="Add the balance to Cut now">'+leftN(J,g.key)+' left to print'+(ipv(J,g.key)?' \u00b7 '+ipv(J,g.key)+' in process':'')+'</button>'+
   '<div class="qs"><div><label>Cut now</label><input inputmode="numeric" enterkeyhint="next" data-fq="'+esc(g.key)+'" data-rc="1" placeholder="0" aria-label="'+an+' frames to cut now" value="'+esc(fqv(J,g.key,1))+'"></div>'+
   '<div><label>Completed so far</label><input inputmode="numeric" enterkeyhint="next" data-fp="'+esc(g.key)+'" placeholder="0" aria-label="'+an+' completed so far" value="'+esc(pqv(J,g.key))+'"></div></div></div>';}
- return '<h3>Frames to cut</h3><p class="note" style="margin:2px 0 8px">How many of each frame to cut now. Every quantity starts at 0. The list builds below as you enter them.</p>'+
+ return '<h3>Frames to cut</h3><p class="note one" style="margin:2px 0 8px">How many of each frame to cut now. Every quantity starts at 0. The list builds below as you enter them.</p>'+
  (gs.length?(inc.length?inc.map(row).join(''):'<div class="empty">Every frame is complete.</div>')+(comp.length?'<h3 style="margin-top:18px">Complete</h3><p class="note" style="margin:2px 0 8px">Completed at least the full quantity. Use these only to reprint.</p>'+comp.map(row).join(''):''):'<div class="empty">No '+(J.dir==='h'?'horizontals':'verticals')+' entered yet. Add them on the frame page.</div>');
 }
 function outHTML(J){var h='';
@@ -1314,20 +1321,20 @@ function outHTML(J){var h='';
 function cutPageHTML(J){
  return '<div class="noprint pg"><div class="stk"><button class="back" data-act="up">← '+esc(backLabel())+'</button>'+
  '<h1 class="title" style="margin-bottom:10px">'+esc(jt(J))+'</h1></div>'+
- (EDITH&&EDITLID===J.id?'<section class="card noprint" style="border-color:var(--amber)"><b>Editing a list in the queue</b><p class="note" style="margin:4px 0 8px">Change the quantities or add frames, then tap Update list in queue. The list keeps its place in the queue, and nothing already completed or in process on other lists is touched.</p><button class="btn danger" data-act="editCancel">Cancel editing</button></section>':'')+outHTML(J)+'<div class="wcols"><div class="col"><section class="card">'+settingsHTML(J)+'</section></div><div class="col"><section class="card" id="fqSec">'+fqPanelHTML(J)+'</section></div></div></div>'+
+ (EDITH&&EDITLID===J.id?'<section class="card noprint" style="border-color:var(--amber)"><b>Editing a list in the queue</b><p class="note" style="margin:4px 0 8px">Change the quantities or add frames, then tap Update list in queue. The list keeps its place in the queue, and nothing already completed or in process on other lists is touched.</p><button class="btn danger" data-act="editCancel">Cancel editing</button></section>':'')+outHTML(J)+'<div class="wcols"><div class="col"><section class="card quiet">'+settingsHTML(J)+'</section></div><div class="col"><section class="card" id="fqSec">'+fqPanelHTML(J)+'</section></div></div></div>'+
  '<div id="cutWrap" style="display:block"><h2 id="rtitle"></h2><div class="row noprint" style="margin-bottom:8px"><button class="btn" id="pbtn" data-act="print">Print cut list</button></div><div id="results"></div>'+
  '<p class="note noprint">Kerf comes off every cut; trim comes off each tube end.</p></div>'+
- '<div class="noprint"><section class="card" id="dropSec"><h3>Drops</h3><p class="note" style="margin:2px 0 8px">Leftover pieces for the whole job. Verticals are planned first; Horizontals and Door parts use what Verticals leave when the part number (or the description, if there is no part number) and color match. Drops used in a list you print are marked used automatically.</p><div id="dropList"></div>'+dropAddHTML(J)+'</section></div>';
+ '<div class="noprint"><section class="card quiet" id="dropSec"><h3>Drops</h3><p class="note one" style="margin:2px 0 8px">Leftover pieces for the whole job. Verticals are planned first; Horizontals and Door parts use what Verticals leave when the part number (or the description, if there is no part number) and color match. Drops used in a list you print are removed from this list.</p><div id="dropList"></div>'+dropAddHTML(J)+'</section></div>';
 }
 function pageHTML(){var p=D.path||[];return (p.length===3&&p[2]==='frames')?sectionHTML():projHTML();}
 function jobHTML(J){
  return '<div class="noprint pg"><div class="stk"><button class="back" data-act="up">\u2190 '+esc(backLabel())+'</button>'+
  '<h1 class="title" style="margin-bottom:10px">'+esc(jt(J))+'</h1></div>'+
- '<div class="wcols"><div class="col">'+ppDedHTML(J)+'<section class="card">'+settingsHTML(J)+'</section><section class="card">'+profilesHTML(J)+'</section></div><div class="col"><section class="card">'+sizesHTML(J)+'</section><section class="card" id="fqSec">'+fqHTML(J)+'</section></div></div></div>'+
+ '<div class="wcols"><div class="col">'+ppDedHTML(J)+'<section class="card quiet">'+settingsHTML(J)+'</section><section class="card quiet">'+profilesHTML(J)+'</section></div><div class="col"><section class="card">'+sizesHTML(J)+'</section><section class="card" id="fqSec">'+fqHTML(J)+'</section></div></div></div>'+
  '<div id="cutWrap" style="display:'+(MK?'block':'none')+'"><section class="card noprint" id="cutSec">'+cutHTML(J)+'</section>'+
  '<h2 id="rtitle"></h2><div class="row noprint" style="margin-bottom:8px"><button class="btn" id="pbtn" data-act="print">Print cut list</button></div><div id="results"></div>'+
  '<p class="note noprint">Kerf comes off every cut; trim comes off each tube end.</p></div>'+
- '<div class="noprint"><section class="card" id="dropSec"><h3>Drops</h3><p class="note" style="margin:2px 0 8px">Leftover pieces for the whole job. Verticals are planned first; Horizontals and Door parts use what Verticals leave when the profile name matches. Drops used in a list you print are marked used automatically.</p><div id="dropList"></div>'+dropAddHTML(J)+'</section>'+
+ '<div class="noprint"><section class="card quiet" id="dropSec"><h3>Drops</h3><p class="note one" style="margin:2px 0 8px">Leftover pieces for the whole job. Verticals are planned first; Horizontals and Door parts use what Verticals leave when the profile name matches. Drops used in a list you print are removed from this list.</p><div id="dropList"></div>'+dropAddHTML(J)+'</section>'+
  '<div style="margin-top:20px"><button class="btn danger" data-act="delJob">Delete this list</button></div></div>';
 }
 function binHTML(b,n,md,st){
@@ -1344,7 +1351,7 @@ function results(){
  plans.forEach(function(pl){pl.rels.forEach(function(r){all[r.rel]=1;});});
  var rl=Object.keys(all).map(Number).sort(function(a,b){return a-b;});
  D.view='all';
- document.getElementById('rtitle').textContent='Cut list – '+(jt(J));
+ document.getElementById('rtitle').textContent='Cut list';
  var html='';
  plans.forEach(function(pl,i){
   if(!pl.rels.length)return;
@@ -1363,7 +1370,7 @@ function results(){
    html+=r.bins.map(function(b){if(!b.drop)n++;return binHTML(b,n,r.md,pl.st);}).join('')||'<div class="empty">Nothing to cut.</div>';
   });
   html+='</section>';});
- document.getElementById('results').innerHTML=html||'<div class="empty">Add profiles, then a size with pieces per frame and a frame total, then tap Make cut list.</div>';
+ document.getElementById('results').innerHTML=html||'<div class="empty">Add profiles, then a size with pieces per frame and a frame total, then tap Print cut list.</div>';
  var pb=document.getElementById('pbtn');if(pb)pb.textContent=EDITH?'Update list in queue':'Print cut list';
  lastPlans=plans;
  buildSheet(J,plans);
@@ -1920,6 +1927,7 @@ function savePDF(){
 function draw(){
  var J=cur(),app=document.getElementById('app'),tb=document.getElementById('tabbar');if(EDITH&&(!J||J.id!==EDITLID))EDITH=null;if(tb)tb.innerHTML=tabBarHTML();
  if(!J){D.cur=null;var Pp=D.pj&&proj(D.pj);app.innerHTML=Pp?pageHTML():ARCHV?archPageHTML():SECV?secPageHTML():homeHTML();document.getElementById('sheet').innerHTML='';fracScan();}else{app.innerHTML=cutPage()?cutPageHTML(J):jobHTML(J);results();fracScan();}
+  Array.prototype.forEach.call(document.querySelectorAll('.note.one'),function(n){n.title=n.textContent;});
  save();
 }
 
