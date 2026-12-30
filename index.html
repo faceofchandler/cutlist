@@ -946,8 +946,8 @@ function missOrderHTML(J,RC){var rows=missOrder(J,RC).filter(function(x){return 
  return '<div class="note" style="margin:4px 0 0">Order: '+rows.map(function(x){return esc(x.label)+' \u00d7 '+x.tubes;}).join(', ')+'</div>';}
 function projMiss(pj){return missAll().filter(function(x){return x.J.pj===pj;});}
 /* one list holding every waiting missing piece of a job; keep=true saves it as a real list */
-function buildMiss(pj,keep){
- var all=projMiss(pj);if(!all.length)return null;
+function buildMiss(pj,keep,fl){
+ var all=projMiss(pj);if(fl)all=all.filter(fl);if(!all.length)return null;
  var P=proj(pj),M=null,srcs=plist(pj).filter(function(j){return j.dir!=='miss';}),sib=srcs[0]||all[0].J;
  if(keep)M=plist(pj).filter(function(j){return j.dir==='miss'&&!((P&&P.hist)||[]).some(function(h){return h.lid===j.id;});})[0]||null;
  var fresh=!M;if(!M){M=newJob();M.v3=1;M.pj=pj;M.dir='miss';M.sys=all[0].J.sys;M.sec=all[0].J.sec;if(all[0].J.ds)M.ds=all[0].J.ds;['saw','kS','kD','tL','tR','minDrop','minLeft'].forEach(function(k){M[k]=sib[k];});}
@@ -1286,7 +1286,7 @@ function sectionHTML(){
  '<h1 style="margin:8px 0 4px">'+esc(P.name||'Untitled job')+'</h1></div><p class="sub">'+esc(SYS[sys]+' – '+SEC[sec])+'</p>'+
  '<div class="wcols"><div class="col"><section class="card"><h3>Cut lists</h3><p class="note" style="margin:2px 0 8px">Pick how many of each frame to cut. Verticals and horizontals are separate lists and share drops.</p>'+
  '<div class="row" style="gap:8px"><button class="btn grow" data-act="nav" data-k="cutv">Make vertical cut list</button><button class="btn grow" data-act="nav" data-k="cuth">Make horizontal cut list</button></div>'+
- (function(){var n=projMiss(P.id).length,dis=n?'':' disabled';return '<div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-act="mkMiss"'+dis+'>Make missing pieces list</button><button class="btn grow" data-act="ordMiss"'+dis+'>Order missing material</button></div>'+(n?'<p class="note" style="margin:6px 0 0">'+n+' list'+(n===1?'':'s')+' of missing pieces waiting on this job.</p>':'');})()+'</section>'+
+ (function(){var all=projMiss(P.id),n=all.length,nu=all.filter(function(x){return !x.r.ordered;}).length;return '<div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-act="mkMiss"'+(n?'':' disabled')+'>Make missing pieces list</button><button class="btn grow" data-act="ordMiss"'+(nu?'':' disabled')+'>Order missing material</button></div>'+(n?'<p class="note" style="margin:6px 0 0">'+n+' missing pieces list'+(n===1?'':'s')+' waiting on this job'+(nu?', '+nu+' not ordered yet.':', all ordered.')+'</p>':'');})()+'</section>'+
  '<section class="card" id="fsum">'+sumHTML(fl,V,H)+'</section>'+
  '<section class="card" data-jid="'+V.id+'">'+profilesHTML(V,'Vertical profiles')+'</section>'+
  '<section class="card" data-jid="'+H.id+'">'+profilesHTML(H,'Horizontal profiles')+'</section></div><div class="col">'+
@@ -2057,7 +2057,7 @@ document.addEventListener('click',function(e){
  else if(a==='editCancel'){if(J&&EDITFQ)J.fq=EDITFQ;EDITH=null;EDITFQ=null;tabGo('t-que');}
  else if(a==='clrOnly'){if(J){J.only=null;J.redo=null;J.redoIds=null;J.fq={};save();draw();}}
  else if(a==='mkMiss'){var BM=buildMiss(D.pj,true);if(BM){PC=null;var MM=BM.M;D.path=pathOf(MM);D.cur=MM.id;D.view='all';MK=true;save();draw();window.scrollTo(0,0);}}
- else if(a==='ordMiss'){var BO=buildMiss(D.pj,false);if(BO){var RES=orderRows(BO.M);document.getElementById('sheet').innerHTML=orderSheetHTML(BO.M,RES,proj(D.pj));
+ else if(a==='ordMiss'){var BO=buildMiss(D.pj,false,function(x){return !x.r.ordered;});if(BO){var RES=orderRows(BO.M);document.getElementById('sheet').innerHTML=orderSheetHTML(BO.M,RES,proj(D.pj));
   BO.recs.forEach(function(x){if(!x.r.ordered)x.r.ordered=Date.now();});save();ORDV=true;
   var pdfb4=document.getElementById('pdfbtn');if(pdfb4)pdfb4.style.display='none';var pm4=document.getElementById('pvmsg');if(pm4)pm4.textContent='These waiting lists are now marked as ordered. To print, use your browser\'s Print option.';
   document.body.classList.add('pv');window.scrollTo(0,0);}}
