@@ -1234,6 +1234,16 @@ function sizesHTML(J){
    return h;
   }
  }
+ if(J.sec==='door'){
+  var gd=frameGroups(J),hd=head+'<p class="note" style="margin:2px 0 8px">Add each frame with how many of it you need (Qty). Under it, enter each size once with the pieces one frame needs; the cut list multiplies by Qty. Lengths are in inches.</p>',usedD={};
+  gd.filter(function(g){return !g.unnamed;}).forEach(function(g){
+   hd+='<div style="border-top:1px solid var(--line,#d5dde4);margin-top:10px;padding-top:6px"><div class="row" style="align-items:center"><b class="grow" style="font:700 19px \'Barlow Semi Condensed\',Barlow,sans-serif">'+esc(g.name)+'</b><label style="margin:0 8px 0 0">Qty</label><input inputmode="numeric" style="width:90px;flex:none" data-ft="'+esc(g.key)+'" placeholder="1" aria-label="'+esc(g.name)+' quantity" value="'+esc(ftv(J,g.key))+'"></div>';
+   J.rows.forEach(function(r,i){if(fkey(r)===g.key){usedD[i]=1;hd+=rowHTML(J,r,i);}});
+   hd+='<button class="ghost" data-act="addRowF" data-fn="'+esc(g.name)+'">+ Add size to '+esc(g.name)+'</button></div>';});
+  var othD=J.rows.map(function(r,i){return i;}).filter(function(i){return !usedD[i];});
+  if(othD.length)hd+='<div style="border-top:1px solid var(--line,#d5dde4);margin-top:10px;padding-top:6px"><b style="font:700 19px \'Barlow Semi Condensed\',Barlow,sans-serif">Sizes with no frame</b>'+othD.map(function(i){return rowHTML(J,J.rows[i],i);}).join('')+'<button class="ghost" data-act="addRowF" data-fn="">+ Add size with no frame</button></div>';
+  return hd+'<button class="ghost" data-act="addFrameD">+ Add frame</button>';
+ }
  return head+'<p class="note" style="margin:2px 0 8px">Lengths are in inches. Enter a size once, with how many pieces of each profile one frame needs. Frame totals go in the section below.</p>'+
  J.rows.map(function(r,i){return rowHTML(J,r,i);}).join('')+'<button class="ghost" data-act="addRow">+ Add size</button>';
 }
@@ -2027,7 +2037,7 @@ document.addEventListener('input',function(e){
  else if(d.pn){J.profiles.forEach(function(p,i){if(p.id===d.pn){p.name=t.value;
    var ls=document.querySelectorAll('[data-lbl="'+p.id+'"]');for(var x=0;x<ls.length;x++)ls[x].textContent=pname(p,i);}});results();save();}
  else if(d.fc!==undefined){var PP=J.pj&&proj(J.pj);if(PP){PP.colors=PP.colors||{};if(PP.colors[d.fc]){J.fcolors=J.fcolors||{};J.fcolors[d.fc]=t.value;}else PP.colors[d.fc]=t.value;var cs0=document.getElementById('cutSec');if(cs0&&!(cs0.contains(document.activeElement)))cs0.innerHTML=cutHTML(J);results();save();}}
-  else if(d.ft!==undefined){J.ft=J.ft||{};J.ft[d.ft]=t.value;updLeft(J,d.ft);var cs=document.getElementById('cutSec');if(cs&&!(cs.contains(document.activeElement)))cs.innerHTML=cutHTML(J);results();save();}
+  else if(d.ft!==undefined){J.ft=J.ft||{};J.ft[d.ft]=t.value;Array.prototype.forEach.call(document.querySelectorAll('[data-ft]'),function(o){if(o!==t&&o.dataset.ft===d.ft)o.value=t.value;});updLeft(J,d.ft);var cs=document.getElementById('cutSec');if(cs&&!(cs.contains(document.activeElement)))cs.innerHTML=cutHTML(J);results();save();}
   else if(d.fp!==undefined){J.pq=J.pq||{};J.pq[d.fp]=t.value;updLeft(J,d.fp);save();}
   else if(d.fq!==undefined){J.fq=J.fq||{};(J.fq[d.fq]=J.fq[d.fq]||{})[d.rc]=t.value;results();save();}
  else if(d.r!==undefined){var r=J.rows[+d.r];if(!r)return;
@@ -2142,6 +2152,7 @@ document.addEventListener('click',function(e){
   var N=J.relCount,has=frameGroups(J).some(function(g){return parseInt(fqv(J,g.key,N))>0;});
   if(has&&!b.dataset.armed){slideArm(b,'Slide to remove release '+N);return;}
   Object.keys(J.fq||{}).forEach(function(k){delete J.fq[k][N];});J.relCount=Math.max(1,N-1);draw();}
+ else if(a==='addFrameD'){if(!J)return;var nfd=blankRow(),nn=1,ex={};J.rows.forEach(function(r){ex[String(r.frame||'').trim().toLowerCase()]=1;});while(ex['frame '+nn])nn++;nfd.frame='Frame '+nn;J.rows.push(nfd);draw();}
  else if(a==='addRowF'){if(!J)return;var nr2=blankRow();if(isPP(J))nr2.ori='v';var Vx=J.dir==='h'?vertsOf(J):J,fe2=d.fid&&Vx&&Vx.fn?Vx.fn.filter(function(x){return x.id===d.fid;})[0]:null;nr2.frame=fe2?fe2.name:(d.fn||'');J.rows.push(nr2);draw();
   var li=document.querySelector('[data-jid="'+J.id+'"] [data-r="'+(J.rows.length-1)+'"][data-f="len"]')||document.querySelector('[data-r="'+(J.rows.length-1)+'"][data-f="len"]');if(li)li.focus();}
  else if(a==='delRow'){J.rows.splice(+d.r,1);if(!J.rows.length&&!isSec(J))J.rows.push(blankRow());draw();}
