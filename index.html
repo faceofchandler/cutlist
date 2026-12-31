@@ -98,6 +98,7 @@ details.card summary{font:600 17px "Barlow Semi Condensed",Barlow,sans-serif;cur
 body.pv{background:#fff!important}
 body.pv main{display:none!important}
 body.pv #pvbar{display:flex;flex-wrap:wrap}
+#pdfbtn2{display:none}body.pdfp #pdfbtn2{display:inline-block}body.pdfp #pdfbtn{display:none!important}
 body.pv #sheet{display:block;max-width:820px;margin:0 auto;padding:12px}
 #sheet{font:12pt/1.35 Barlow,Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
 #sheet,#sheet *{color:#000!important;background:none!important;border-color:#000!important}
@@ -347,7 +348,7 @@ main{padding-bottom:60px}
 <body>
 <main id="app"></main>
 <nav class="tabbar noprint" id="tabbar" aria-label="Jump to section"></nav>
-<div id="pvbar" class="noprint"><button class="btn" data-act="pvback">← Back</button><button class="btn" id="pdfbtn" data-act="pdf">Download PDF</button><span id="pvmsg" role="status">To print, use your browser's Print option.</span></div>
+<div id="pvbar" class="noprint"><button class="btn" data-act="pvback">← Back</button><button class="btn" id="pdfbtn" data-act="pdf">Download PDF</button><button class="btn" id="pdfbtn2" data-act="pdfp">Download PDF</button><span id="pvmsg" role="status">To print, use your browser's Print option.</span></div>
 <div id="sheet"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -1510,7 +1511,7 @@ function actOpenHist(d){RPB=!!d.hid;var HL=D.jobs.filter(function(x){return x.id
  RPD=(d.hid&&he4)?he4.t:null;RPDX=true;var snH=(d.hid&&he4)?snapGet(d.hid):null;
  draw();RPDX=false;window.scrollTo(0,0);
  if(snH){var shs=document.getElementById('sheet');if(shs){shs.innerHTML=snH;applyMarks();}}
- if(d.hid&&hk.length&&document.getElementById('sheet').innerHTML){REPRINT=true;var pdfb4=document.getElementById('pdfbtn');if(pdfb4)pdfb4.style.display='none';var pm4=document.getElementById('pvmsg');if(pm4)pm4.textContent=mm?'Tap a piece\'s box to mark it missing, or use "Mark whole box missing". It saves as you go. Tap Back when you are done.':(snH?'Exactly as printed on '+new Date(RPD||Date.now()).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})+'. To print, use your browser\'s Print option.':'The original printout was not saved on this device, so this was rebuilt from the list as it is now, with the date it was printed. To print, use your browser\'s Print option.');if(mm)document.body.classList.add('mm');document.body.classList.add('pv');window.scrollTo(0,0);}}
+ if(d.hid&&hk.length&&document.getElementById('sheet').innerHTML){REPRINT=true;document.body.classList.add('pdfp');var pm4=document.getElementById('pvmsg');if(pm4)pm4.textContent=mm?'Tap a piece\'s box to mark it missing, or use "Mark whole box missing". It saves as you go. Tap Back when you are done.':(snH?'Exactly as printed on '+new Date(RPD||Date.now()).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})+'. To print, use your browser\'s Print option.':'The original printout was not saved on this device, so this was rebuilt from the list as it is now, with the date it was printed. To print, use your browser\'s Print option.');if(mm)document.body.classList.add('mm');document.body.classList.add('pv');window.scrollTo(0,0);}}
 function slideArm(b,label){
  if(b.dataset.sl)return;b.dataset.sl='1';
  var host=b.closest('.om,.card,.pr')||b.parentElement,s=document.createElement('div');
@@ -2070,7 +2071,7 @@ document.addEventListener('click',function(e){
  else if(a==='mkMiss'){var BM=buildMiss(D.pj,true);if(BM){PC=null;var MM=BM.M;D.path=pathOf(MM);D.cur=MM.id;D.view='all';MK=true;save();draw();window.scrollTo(0,0);}}
  else if(a==='ordMiss'){var BO=buildMiss(D.pj,false,function(x){return !x.r.ordered;});if(BO){var RES=orderRows(BO.M);document.getElementById('sheet').innerHTML=orderSheetHTML(BO.M,RES,proj(D.pj));
   BO.recs.forEach(function(x){if(!x.r.ordered)x.r.ordered=Date.now();});save();ORDV=true;
-  var pdfb4=document.getElementById('pdfbtn');if(pdfb4)pdfb4.style.display='none';var pm4=document.getElementById('pvmsg');if(pm4)pm4.textContent='These waiting lists are now marked as ordered. To print, use your browser\'s Print option.';
+  document.body.classList.add('pdfp');var pm4=document.getElementById('pvmsg');if(pm4)pm4.textContent='These waiting lists are now marked as ordered. To print, use your browser\'s Print option.';
   document.body.classList.add('pv');window.scrollTo(0,0);}}
  else if(a==='missOrd'){var OJ=D.jobs.filter(function(x){return x.id===d.lid;})[0],OR=OJ&&(OJ.out||[]).filter(function(x){return x.id===d.oid;})[0];if(OR){if(OR.ordered)delete OR.ordered;else OR.ordered=Date.now();save();draw();}}
  else if(a==='mkOut'||a==='missPrint'){var MJ=D.jobs.filter(function(x){return x.id===d.lid;})[0],RC=MJ&&(MJ.out||[]).filter(function(x){return x.id===d.oid;})[0];
@@ -2095,12 +2096,12 @@ document.addEventListener('click',function(e){
  else if(a==='delProj'){if(!b.dataset.armed){slideArm(b,'Slide to delete this whole job');}
   else{var pid2=D.pj;D.jobs.filter(function(x){return x.id===pid2||x.pj===pid2;}).forEach(function(x){D.dels[x.id]=Date.now();delete lastStr[x.id];});D.jobs=D.jobs.filter(function(x){return x.id!==pid2&&x.pj!==pid2;});D.pj=null;D.path=[];D.cur=null;draw();window.scrollTo(0,0);}}
  else if(a==='print'){var sh=document.getElementById('sheet');if(!sh.innerHTML)sh.innerHTML='<p>Nothing to print yet. Add sizes and frame totals first.</p>';
-  var pdfb=document.getElementById('pdfbtn');if(pdfb)pdfb.style.display='';
+  var pdfb=document.getElementById('pdfbtn');if(pdfb)pdfb.style.display='';document.body.classList.remove('pdfp');
   var wasEd=!!EDITH,pm=document.getElementById('pvmsg'),chg=(J&&lastPlans)?markPrinted(J,lastPlans):[];
   if(pm)pm.textContent=wasEd?'The list in your queue was updated. To print, use your browser\'s Print option.':chg.length?'The cut list changed since it was last printed. To print, use your browser\'s Print option.':'To print, use your browser\'s Print option.';
   document.body.classList.add('pv');window.scrollTo(0,0);}
  else if(a==='dropPrint'||a==='dropCutPrint'){if(J&&lastPlans){document.getElementById('sheet').innerHTML=dropSheetHTML(J,lastPlans,a==='dropPrint'?'list':'cuts');
-  var pdfb2=document.getElementById('pdfbtn');if(pdfb2)pdfb2.style.display='none';var pm2=document.getElementById('pvmsg');if(pm2)pm2.textContent='To print, use your browser\'s Print option.';
+  document.body.classList.add('pdfp');var pm2=document.getElementById('pvmsg');if(pm2)pm2.textContent='To print, use your browser\'s Print option.';
   document.body.classList.add('pv');window.scrollTo(0,0);}}
  else if(a==='dropAdd'){if(!J)return;var dl=document.getElementById('dpLen'),dp=document.getElementById('dpPid'),dv=parse(dl&&dl.value);
   if(!(dv>0)){dl&&dl.focus();return;}var dc=document.getElementById('dpClr');J.drops.push({id:uid(),pid:dp.value,len:String(dl.value).trim(),use:true,color:dc?String(dc.value).trim():''});draw();}
@@ -2111,8 +2112,9 @@ document.addEventListener('click',function(e){
  else if(a==='mode'){setMode(d.v);draw();}
  else if(a==='syncOff'){D.sync.url='';syncStatus='';save();draw();}
  else if(a==='gsCopy'){var ta=document.getElementById('gsCode');ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}setSyncMsg(ok?'Script copied.':'Tap the script box, select all, and copy.');}
- else if(a==='pvback'){RPD=null;var hadEd=!!EDITH;EDITH=null;EDITFQ=null;var wasRP=REPRINT;REPRINT=false;RPB=false;MARKS=null;document.body.classList.remove('mm');document.body.classList.remove('pv');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(wasRP){MK=false;D.cur=null;D.pj=null;D.path=[];D.view='all';draw();}else if(cur()){if(hadEd)draw();else results();}else if(ORDV){ORDV=false;draw();}window.scrollTo(0,0);}
+ else if(a==='pvback'){RPD=null;var hadEd=!!EDITH;EDITH=null;EDITFQ=null;var wasRP=REPRINT;REPRINT=false;RPB=false;MARKS=null;document.body.classList.remove('mm');document.body.classList.remove('pv');document.body.classList.remove('pdfp');var pdfb3=document.getElementById('pdfbtn');if(pdfb3)pdfb3.style.display='';if(wasRP){MK=false;D.cur=null;D.pj=null;D.path=[];D.view='all';draw();}else if(cur()){if(hadEd)draw();else results();}else if(ORDV){ORDV=false;draw();}window.scrollTo(0,0);}
  else if(a==='pdf'){savePDF();}
+ else if(a==='pdfp'){var shp=document.getElementById('sheet'),hp=shp&&shp.querySelector('h1,h2,h3,b'),t0=document.title,tt=(hp?hp.textContent:'Frame Boss 5000').replace(/\s+/g,' ').trim().replace(/[\\/:*?"<>|]+/g,'')||'Frame Boss 5000';document.title=tt;var pmp=document.getElementById('pvmsg');if(pmp)pmp.textContent='In the print window, set Destination to Save as PDF, then Save.';var back=function(){document.title=t0;window.removeEventListener('afterprint',back);};window.addEventListener('afterprint',back);window.print();}
  else if(a==='addFrame'){var o2=secOf();if(o2){frameList(o2.v,o2.h);var ne={id:'f'+uid(),name:'',q:'1'};o2.v.fn.push(ne);FOPEN={};FOPEN[ne.id]=true;draw();var ni=document.querySelector('[data-frn="'+ne.id+'"]');if(ni)ni.focus();}}
  else if(a==='togFrame'){if(FOPEN[d.fid])delete FOPEN[d.fid];else FOPEN[d.fid]=true;draw();}
  else if(a==='fillLeft'){var pr0=b.closest('.pr'),in0=pr0&&pr0.querySelector('[data-fq]');if(in0){in0.value=String(leftN(J,d.left));in0.dispatchEvent(new Event('input',{bubbles:true}));}}
