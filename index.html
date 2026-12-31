@@ -877,7 +877,7 @@ function planWith(J,pid,classic,extra,lim){
  var dmap={};dl.forEach(function(d){dmap[d.ref]=d;});
  list.forEach(function(rl){
   var byC={};
-  J.rows.forEach(function(r){var L0=parse(r.len),dd=rowDed(J,r),L=L0-dd.d,lab=dlab(L0,dd.lab),q=per(r)*cnt(r,rl);if(J.only){var ov=J.only[r.id+'|'+pid];if(!ov)q=0;else if(typeof ov==='number')q=ov;}
+  J.rows.forEach(function(r){var L0=parse(r.len),dd=rowDed(J,r),L=L0-dd.d,lab=dlab(L0,dd.lab,rowHz(J,r)),q=per(r)*cnt(r,rl);if(J.only){var ov=J.only[r.id+'|'+pid];if(!ov)q=0;else if(typeof ov==='number')q=ov;}
    if(!(L>0)||!(q>0))return;var mi=mkOf(r,pid);if(mi&&J.dir!=='v'&&rowV(J,r)){mi.vt=1;mi.key+='|V';}var mk=mi?mi.key:'',ke=kerf*(mi?mi.kf:1),fr=cn[fkey(r)]||'',nt=String(r.note||'').trim(),cc=cd(clrv(J,fkey(r)),clrv(J,fkey(r)));
    for(var i=0;i<q;i++)(byC[cc]=byC[cc]||[]).push({rid:r.id,frame:fr,len:L,mi:mi,mk:mk,k:L.toFixed(4)+'|'+mk+(lab?'|'+lab:''),ig:!!(J.ign&&J.ign[r.id+'|'+pid]),lab:lab,ke:ke,c:L+ke,note:nt,color:cc});});
   var cols=Object.keys(byC).sort(function(x,y){return x===y?0:!x?-1:!y?1:x.localeCompare(y);});
@@ -965,7 +965,7 @@ function buildMiss(pj,keep,fl){
   (RC.items||[]).forEach(function(it){if(it.id)return;var sp=S.profiles.filter(function(q){return q.id===it.pid;})[0];if(!sp)return;
    var np=mp(S,sp),rs=rowsFor(S,it.pid,it.fr,it.k),left=it.n;
    function add(r,t){var k2=S.id+'|'+r.id,r2=rm[k2];
-    if(!r2){r2=JSON.parse(JSON.stringify(r));r2.id=uid();var dd=rowDed(S,r);r2.xd=dd.d;r2.xl=dd.lab;r2.ori=rowV(S,r)?'v':'h';delete r2.d0;delete r2.d1;r2.q={};rm[k2]=r2;M.rows.push(r2);}
+    if(!r2){r2=JSON.parse(JSON.stringify(r));r2.id=uid();var dd=rowDed(S,r);r2.xd=dd.d;r2.xl=dd.lab;r2.xh=rowHz(S,r);r2.ori=rowV(S,r)?'v':'h';delete r2.d0;delete r2.d1;r2.q={};rm[k2]=r2;M.rows.push(r2);}
     r2.q[np.id]=parseInt(r.q&&r.q[it.pid])||0;M.only[r2.id+'|'+np.id]=(M.only[r2.id+'|'+np.id]||0)+t;
     var key=fkey(r2),cu=parseInt(M.fq[key]&&M.fq[key][1])||0;M.fq[key]={1:String(Math.max(cu,sh))};M.ft[key]=M.fq[key][1];}
    rs.forEach(function(r){var cap=(parseInt(r.q[it.pid])||0)*sh,t=Math.min(left,cap);if(t>0){add(r,t);left-=t;}});
@@ -1182,7 +1182,8 @@ function ddOne(J,k){return String(J['dd'+k]||'').trim().replace(/^[-\u2212\u2013
 var DDW='Both deductions are ticked on this size. Both will be taken off. Untick one if that is not what you want.';
 function ddLab(J,k){var v=ddOne(J,k),n=v?parse(v):NaN;return n>0?fmt(n).replace(/"$/,''):v;}
 function rowDed(J,r){if(r&&r.xd!==undefined)return{d:r.xd,lab:r.xl||''};var d=0,lab='';['0','1'].forEach(function(k){var v=ddOne(J,k),n=v?parse(v):NaN;if(r&&r['d'+k]&&n>0){d+=n;lab+=' - '+ddLab(J,k);}});return{d:d,lab:lab};}
-function dlab(L0,lab){return lab?fmt(L0)+String(lab).replace(/ -(?! )/g,' - '):'';}
+function dlab(L0,lab,hz){var d=lab?String(lab).replace(/ -(?! )/g,' - '):'';if(!hz)return d?fmt(L0)+d:'';return fmt(L0)+' HZ'+d.replace(/^ - /,'-');}
+function rowHz(J,r){return r&&r.xh!==undefined?!!r.xh:isPP(J)&&r.ori!=='v';}
 function clab(c){return c.lab||fmt(c.len);}
 function ppMatch(J,r0,nm0){var nm=String(nm0||(r0&&r0.frame)||'').trim();
  if(!nm){J.ppNote='Type the frame name in the Frame box first, then tap Match.';return;}
