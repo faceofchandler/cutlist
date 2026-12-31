@@ -1240,9 +1240,9 @@ function sizesHTML(J){
    hd+='<div style="border-top:1px solid var(--line,#d5dde4);margin-top:10px;padding-top:6px"><div class="row" style="align-items:center"><b class="grow" style="font:700 19px \'Barlow Semi Condensed\',Barlow,sans-serif">'+esc(g.name)+'</b><label style="margin:0 8px 0 0">Qty</label><input inputmode="numeric" style="width:90px;flex:none" data-ft="'+esc(g.key)+'" placeholder="1" aria-label="'+esc(g.name)+' quantity" value="'+esc(ftv(J,g.key))+'"></div>';
    J.rows.forEach(function(r,i){if(fkey(r)===g.key){usedD[i]=1;hd+=rowHTML(J,r,i);}});
    hd+='<button class="ghost" data-act="addRowF" data-fn="'+esc(g.name)+'">+ Add size to '+esc(g.name)+'</button></div>';});
-  var othD=J.rows.map(function(r,i){return i;}).filter(function(i){return !usedD[i];});
+  var othD=J.rows.map(function(r,i){return i;}).filter(function(i){var r=J.rows[i];return !usedD[i]&&(r.len||String(r.note||'').trim()||Object.keys(r.q||{}).some(function(p){return r.q[p];}));});
   if(othD.length)hd+='<div style="border-top:1px solid var(--line,#d5dde4);margin-top:10px;padding-top:6px"><b style="font:700 19px \'Barlow Semi Condensed\',Barlow,sans-serif">Sizes with no frame</b>'+othD.map(function(i){return rowHTML(J,J.rows[i],i);}).join('')+'<button class="ghost" data-act="addRowF" data-fn="">+ Add size with no frame</button></div>';
-  return hd+'<button class="ghost" data-act="addFrameD">+ Add frame</button>';
+  return hd+(gd.filter(function(g){return !g.unnamed;}).length||othD.length?'':'<div class="empty">No frames yet. Add a frame, then its sizes.</div>')+'<button class="ghost" data-act="addFrameD">+ Add frame</button>';
  }
  return head+'<p class="note" style="margin:2px 0 8px">Lengths are in inches. Enter a size once, with how many pieces of each profile one frame needs. Frame totals go in the section below.</p>'+
  J.rows.map(function(r,i){return rowHTML(J,r,i);}).join('')+'<button class="ghost" data-act="addRow">+ Add size</button>';
